@@ -10,7 +10,7 @@ const Home = createContext(null)
 // eslint-disable-next-line react/only-export-components
 export const useHome = () => useContext(Home)
 
-// A home saved only in this browser, with sample roommates, for trying Roomies without an account.
+// The demo account: a home full of sample data, saved only in this browser so every visitor gets their own.
 function useDeviceHome() {
   const [me, setMe] = useLocalStorage('roomies.me', ROOMMATES[0].id)
   const [saved, setPeople] = useLocalStorage('roomies.people', ROOMMATES)
@@ -25,6 +25,15 @@ function useDeviceHome() {
     setMe, people, byId: Object.fromEntries(people.map((p) => [p.id, p])),
     notes, setNotes, chores, setChores, groceries, setGroceries, rent, setRent, reminders, setReminders,
     rename: async (name) => setPeople((all) => all.map((p) => (p.id === me ? { ...p, name: name.trim() } : p))),
+    resetDemo: async () => {
+      setMe(ROOMMATES[0].id)
+      setPeople(ROOMMATES)
+      setNotes(SEED_NOTES)
+      setChores(SEED_CHORES)
+      setGroceries(SEED_GROCERIES)
+      setRent(SEED_RENT)
+      setReminders([])
+    },
   }
 }
 

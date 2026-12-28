@@ -46,11 +46,14 @@ export default function Login() {
           </Row>
           {joining && <T size={14} color={C.soft}>Use at least 8 characters for your password.</T>}
           {!joining && <T size={14} color={C.soft}>Use Google on the website? Set a password in your profile there, then sign in here with the same email.</T>}
-          <View style={{ alignItems: 'center', marginTop: 10 }}><Link title="Try it without an account" onPress={startOnDevice} /></View>
+          <View style={{ gap: 8, marginTop: 6, paddingTop: 18, borderTopWidth: 1, borderColor: C.line }}>
+            <Button quiet onPage title="Open the demo account" onPress={startOnDevice} />
+            <T size={14} color={C.soft} style={{ textAlign: 'center' }}>Sample roommates and data. No sign-in needed.</T>
+          </View>
         </>
       ) : (
         <>
-          <Button title="Try it without an account" onPress={startOnDevice} />
+          <Button title="Open the demo account" onPress={startOnDevice} />
           <T size={14} color={C.soft} style={{ textAlign: 'center' }}>Accounts turn on once Firebase is connected. The README has the steps.</T>
         </>
       )}

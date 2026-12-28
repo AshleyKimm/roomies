@@ -232,6 +232,8 @@ button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3p
 .btn.wide { width: 100%; padding: 12px 16px; }
 .welcome-links { display: flex; justify-content: space-between; }
 .small-print { font-size: .85rem; }
+.welcome-demo { width: 100%; padding-top: 18px; border-top: 1px solid var(--line); }
+.welcome-demo .sub { margin: 8px 0 0; }
 .form-message { margin: 0; font-size: .92rem; }
 .form-message:empty { display: none; }
 .profile-top { display: flex; align-items: center; gap: 14px; min-width: 0; overflow-wrap: anywhere; }

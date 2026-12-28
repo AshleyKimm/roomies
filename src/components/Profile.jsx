@@ -7,7 +7,7 @@ import Dialog from './Dialog'
 import Who from './Who'
 
 export default function Profile({ onClose }) {
-  const { cloud, user, code, me, setMe, people, byId, rename, newCode, removeRoommate, leave, deleteAccount, signOut } = useHome()
+  const { cloud, user, code, me, setMe, people, byId, rename, newCode, removeRoommate, leave, deleteAccount, signOut, resetDemo } = useHome()
   const [name, setName] = useState(byId[me].name)
   const [password, setPassword] = useState('')
   const [hasPassword, setHasPassword] = useState(user?.hasPassword)
@@ -41,7 +41,7 @@ export default function Profile({ onClose }) {
           <Who person={byId[me]} className="big" />
           <div>
             <h3>{byId[me].name}</h3>
-            <p className="sub">{user ? user.email : 'Saved in this browser only'}</p>
+            <p className="sub">{user ? user.email : 'Demo account · saved in this browser only'}</p>
           </div>
         </div>
 
@@ -97,7 +97,8 @@ export default function Profile({ onClose }) {
         <p role="status" className="form-message">{message}</p>
         {asking ? <Confirm {...asking} onCancel={() => setAsking(null)} onError={setMessage} onDone={() => setAsking(null)} /> : (
           <div className="draft-actions">
-            <button className="link-btn" onClick={signOut}>{user ? 'Sign out' : 'Go to sign in'}</button>
+            <button className="link-btn" onClick={signOut}>{user ? 'Sign out' : 'Leave demo'}</button>
+            {!user && <button className="link-btn" onClick={() => setAsking({ text: 'Reset the demo? Your changes go, and the sample data comes back.', button: 'Reset', run: async () => { await resetDemo(); onClose() } })}>Reset demo</button>}
             {user && <button className="link-btn" onClick={() => setAsking({ text: people.length > 1 ? 'Leave this home? You’ll need a new invite to come back.' : 'You’re the last one here, so leaving deletes this home and everything in it.', button: 'Leave', run: leave })}>Leave home</button>}
             {user && <button className="link-btn" onClick={() => setAsking({ text: 'Delete your account? This can’t be undone.', button: 'Delete', needsPassword: hasPassword, run: deleteAccount })}>Delete account</button>}
             <button className="btn delete-chore-gap" onClick={onClose}>Done</button>

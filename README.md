@@ -2,7 +2,7 @@
 
 A home base for roommates: chores, notes, groceries and rent in one calm place. There's a website and a phone app, and they share the same home.
 
-**Try it:** [ashleykimm.github.io/roomies](https://ashleykimm.github.io/roomies/)
+**Try it:** [ashleykimm.github.io/roomies](https://ashleykimm.github.io/roomies/), then choose **Open the demo account**. It comes with sample roommates, chores, notes, groceries and rent. Every visitor gets their own copy, and **Reset demo** in the profile puts it back.
 
 | Chores | Calendar |
 | --- | --- |
@@ -58,7 +58,7 @@ npm install
 npx expo start   # scan the QR code: Camera app on iPhone, Expo Go on Android
 ```
 
-Until accounts are connected, both save to that one device and start with sample roommates, so you can try everything.
+The demo account saves to that one device only. Homes you share with roommates need an account.
 
 ## Turn on accounts and sharing
 

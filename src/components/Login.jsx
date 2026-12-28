@@ -48,13 +48,18 @@ export default function Login() {
         </form>
       ) : (
         <>
-          <button className="btn wide" onClick={startOnDevice}>Try it without an account</button>
+          <button className="btn wide" onClick={startOnDevice}>Open the demo account</button>
           <button className="btn ghost wide" disabled>Continue with Google</button>
           <p className="sub small-print">Google sign-in turns on once Firebase is connected. The README has the steps.</p>
         </>
       )}
       <p role="status" className="form-message">{message}</p>
-      {hasAccounts && <button className="link-btn" onClick={startOnDevice}>Try it without an account</button>}
+      {hasAccounts && (
+        <div className="welcome-demo">
+          <button className="btn ghost wide" onClick={startOnDevice}>Open the demo account</button>
+          <p className="sub small-print">Sample roommates and data. No sign-in needed.</p>
+        </div>
+      )}
       <a className="link-btn" href={PRIVACY_URL} target="_blank" rel="noreferrer">Privacy</a>
     </main>
   )

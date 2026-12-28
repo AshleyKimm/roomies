@@ -5,10 +5,10 @@ export function T({ font = 'body', size = 16, color = C.ink, style, ...props }) 
   return <Text style={[{ fontFamily: F[font], fontSize: size, color }, style]} {...props} />
 }
 
-export function Button({ title, onPress, quiet, disabled }) {
+export function Button({ title, onPress, quiet, onPage, disabled }) {
   return (
     <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
-      style={({ pressed }) => [s.button, quiet && s.quiet, { opacity: disabled ? 0.4 : pressed ? 0.75 : 1 }]}>
+      style={({ pressed }) => [s.button, quiet && s.quiet, onPage && { backgroundColor: C.line }, { opacity: disabled ? 0.4 : pressed ? 0.75 : 1 }]}>
       <T font="bold" color={quiet ? C.ink : '#fff'}>{title}</T>
     </Pressable>
   )

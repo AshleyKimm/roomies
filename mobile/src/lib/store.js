@@ -11,7 +11,7 @@ import { repair } from '../../../src/lib/saved'
 // Firebase only loads once it has been set up.
 const cloud = firebaseConfig ? require('./firebase').cloud : null
 
-// What this phone remembers: your layout choices, and a sample home for trying Roomies without an account.
+// What this phone remembers: your layout choices, and the demo account: a home full of sample data.
 const START = {
   onDevice: false, arrange: 'newest', layout: 'free',
   me: ROOMMATES[0].id, people: ROOMMATES, notes: SEED_NOTES, chores: SEED_CHORES, groceries: SEED_GROCERIES, rent: SEED_RENT, reminders: [],
@@ -78,6 +78,7 @@ export function StoreProvider({ children }) {
       me, notes, chores, groceries, rent, reminders,
       setMe: setter('me'), setNotes: setter('notes'), setChores: setter('chores'), setGroceries: setter('groceries'), setRent: setter('rent'), setReminders: setter('reminders'),
       rename: async (name) => setter('people')((all) => all.map((p) => (p.id === me ? { ...p, name: name.trim() } : p))),
+      resetDemo: async () => setData((d) => ({ ...START, onDevice: true, arrange: d.arrange, layout: d.layout })),
       signOut: async () => setter('onDevice')(false),
     }
   }

@@ -8,7 +8,7 @@ import Confirm from './Confirm'
 import { Button, Chip, Chips, Field, Link, Popup, Row, T, Who } from './ui'
 
 export default function Profile({ onClose }) {
-  const { user, code, me, setMe, people, byId, rename, newCode, removeRoommate, leave, deleteAccount, signOut } = useStore()
+  const { user, code, me, setMe, people, byId, rename, newCode, removeRoommate, leave, deleteAccount, signOut, resetDemo } = useStore()
   const [name, setName] = useState(byId[me].name)
   const [asking, setAsking] = useState(null) // what we're double-checking: { text, button, needsPassword, run }
   const [message, setMessage] = useState(null)
@@ -34,7 +34,7 @@ export default function Profile({ onClose }) {
         <Who person={byId[me]} size={50} dark />
         <View style={{ flex: 1 }}>
           <T font="heavy" size={20}>{byId[me].name}</T>
-          <T size={14} color={C.soft}>{user ? user.email : 'Saved on this phone only'}</T>
+          <T size={14} color={C.soft}>{user ? user.email : 'Demo account · saved on this phone only'}</T>
         </View>
       </Row>
       <Row style={{ alignItems: 'flex-end' }}>
@@ -70,7 +70,8 @@ export default function Profile({ onClose }) {
       {message && <T size={15} accessibilityLiveRegion="polite">{message}</T>}
       {asking ? <Confirm {...asking} onCancel={() => setAsking(null)} onError={setMessage} onDone={() => setAsking(null)} /> : (
         <Row style={{ gap: 16, flexWrap: 'wrap' }}>
-          <Link title={user ? 'Sign out' : 'Go to sign in'} onPress={signOut} />
+          <Link title={user ? 'Sign out' : 'Leave demo'} onPress={signOut} />
+          {!user && <Link title="Reset demo" onPress={() => setAsking({ text: 'Reset the demo? Your changes go, and the sample data comes back.', button: 'Reset', run: async () => { await resetDemo(); onClose() } })} />}
           {user && <Link title="Leave home" onPress={() => setAsking({ text: people.length > 1 ? 'Leave this home? You’ll need a new invite to come back.' : 'You’re the last one here, so leaving deletes this home and everything in it.', button: 'Leave', run: leave })} />}
           {user && <Link title="Delete account" onPress={() => setAsking({ text: 'Delete your account? This can’t be undone.', button: 'Delete', needsPassword: true, run: deleteAccount })} />}
           <Link title="Privacy" onPress={() => Linking.openURL(PRIVACY_URL)} />
