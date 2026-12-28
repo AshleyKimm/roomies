@@ -143,7 +143,7 @@ The live copy is the built site, kept in the `roomies` folder of [ashleykimm.git
 
 What's left needs accounts that only the owner can create:
 
-- [ ] Connect Firebase (above)
+- [x] Connect Firebase (above)
 - [ ] Try the phone app on a real iPhone and Android phone
 - [ ] Join the [Apple Developer Program](https://developer.apple.com/programs/) and [Google Play Console](https://play.google.com/console), which both charge a fee
 - [ ] Build and submit with [EAS](https://docs.expo.dev/deploy/build-project/): `npx eas-cli@latest build`, then `npx eas-cli@latest submit`
