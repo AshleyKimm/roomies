@@ -4,6 +4,8 @@ A home base for roommates: chores, notes, groceries and rent in one calm place. 
 
 **Try it:** [ashleykimm.github.io/roomies](https://ashleykimm.github.io/roomies/), then choose **Open the demo account**. It comes with sample roommates, chores, notes, groceries and rent. Every visitor gets their own copy, and **Reset demo** in the profile puts it back.
 
+![Sign-in page with Google, email and a demo account](docs/screenshots/login.png)
+
 | Chores | Calendar |
 | --- | --- |
 | ![To-do list with late chores and a Remind button](docs/screenshots/chores.png) | ![Month calendar of done and upcoming chores](docs/screenshots/calendar.png) |
@@ -38,7 +40,9 @@ On the phone:
 - Shared costs like the internet bill work out who owes whom, in as few payments as possible.
 - Roomies only keeps track. It never moves money.
 
-**Profile**
+**Accounts and profile**
+- Sign in with Google or email on the website, and with email on the phone.
+- Start a home and share its invite code, or join one with a code. Everyone in the home sees changes right away.
 - Your display name, the home's invite code, your roommates, signing out, leaving, and deleting your account.
 
 ## Run it
@@ -60,17 +64,17 @@ npx expo start   # scan the QR code: Camera app on iPhone, Expo Go on Android
 
 The demo account saves to that one device only. Homes you share with roommates need an account.
 
-## Turn on accounts and sharing
+## Accounts and sharing
 
-Signing in and sharing a home use [Firebase](https://console.firebase.google.com), which has a free plan. It takes about 10 minutes:
+Signing in and sharing a home use [Firebase](https://console.firebase.google.com). It's already connected here, and on the live site.
+
+Making your own copy of Roomies? Use your own Firebase project, so your data stays separate. There's a free plan, and it takes about 10 minutes:
 
 1. Create a project.
 2. **Authentication → Sign-in method:** turn on **Google** and **Email/Password**.
-3. **Authentication → Settings → Authorized domains:** add `localhost` and `ashleykimm.github.io`.
+3. **Authentication → Settings → Authorized domains:** add `localhost` and the address of your website.
 4. **Firestore Database:** create one in **production mode**, then paste [firestore.rules](firestore.rules) into its **Rules** tab and publish. Don't skip this: the rules are what keep other people out.
-5. **Project settings → Your apps:** add a **Web app** and copy its config into [src/data/firebase.js](src/data/firebase.js). The config is safe to publish. A service account key is not, so never add one.
-
-Then sign in, start a home, and send your roommates the invite code from your profile.
+5. **Project settings → Your apps:** add a **Web app** and replace the config in [src/data/firebase.js](src/data/firebase.js). The config is safe to publish. A service account key is not, so never add one.
 
 Google's sign-in window can't open inside Expo Go, so the phone app signs in with email and password. If you joined with Google, set a password in your profile on the website and use it on your phone.
 
@@ -114,7 +118,9 @@ The security tests act as a stranger, a signed-out visitor, a roommate and an ex
 
 ![Neutral grey page with a simple chore list](docs/screenshots/history/5-modern.png)
 
-**6. A shared home (now).** Accounts, profiles, reminders, groceries and rent. The "Who did what" totals were removed: a scoreboard wasn't the point.
+**6. A shared home.** Accounts, profiles, reminders, groceries and rent. The "Who did what" totals were removed: a scoreboard wasn't the point.
+
+**7. Live (now).** Sign-in is switched on, and a demo account lets anyone look around first.
 
 ## Where things live
 
@@ -143,7 +149,7 @@ The live copy is the built site, kept in the `roomies` folder of [ashleykimm.git
 
 What's left needs accounts that only the owner can create:
 
-- [x] Connect Firebase (above)
+- [x] Connect Firebase
 - [ ] Try the phone app on a real iPhone and Android phone
 - [ ] Join the [Apple Developer Program](https://developer.apple.com/programs/) and [Google Play Console](https://play.google.com/console), which both charge a fee
 - [ ] Build and submit with [EAS](https://docs.expo.dev/deploy/build-project/): `npx eas-cli@latest build`, then `npx eas-cli@latest submit`
