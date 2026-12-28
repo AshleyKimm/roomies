@@ -2,6 +2,8 @@
 
 A home base for roommates: chores, notes, groceries and rent in one calm place. There's a website and a phone app, and they share the same home.
 
+Built with [Claude Code](https://claude.com/claude-code).
+
 **Try it:** [ashleykimm.github.io/roomies](https://ashleykimm.github.io/roomies/), then choose **Open the demo account**. It comes with sample roommates, chores, notes, groceries and rent. Every visitor gets their own copy, and **Reset demo** in the profile puts it back.
 
 ![Sign-in page with Google, email and a demo account](docs/screenshots/login.png)
