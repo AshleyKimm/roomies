@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { ROOMMATES } from '../data/seed'
+import { newId } from '../lib/id'
 import { REPEATS, fromISO, nextAfter, turnOrder, withTurnOrder } from '../lib/chores'
 
 const byId = Object.fromEntries(ROOMMATES.map((r) => [r.id, r]))
-const PEOPLE = [{ id: null, name: 'Anyone', emoji: '?' }, ...ROOMMATES]
+const PEOPLE = [{ id: null, name: 'Anyone' }, ...ROOMMATES]
 
 // Pop-up for adding a chore, or editing one when `chore` already has an id.
-export default function ChoreForm({ chore, today, onSave, onClose }) {
+export default function ChoreForm({ chore, today, onSave, onDelete, onClose }) {
   const [title, setTitle] = useState(chore.title ?? '')
   const [assignee, setAssignee] = useState(chore.assignee ?? null)
   const [turns, setTurns] = useState(Boolean(chore.rotation))
@@ -43,7 +44,7 @@ export default function ChoreForm({ chore, today, onSave, onClose }) {
   function submit(e) {
     e.preventDefault()
     if (!title.trim()) return
-    const saved = { id: chore.id ?? crypto.randomUUID(), title: title.trim(), assignee, ...schedule }
+    const saved = { id: chore.id ?? newId(), title: title.trim(), assignee, ...schedule }
     onSave(turns ? withTurnOrder(saved, order) : saved)
   }
 
@@ -61,22 +62,22 @@ export default function ChoreForm({ chore, today, onSave, onClose }) {
             {PEOPLE.map((p) => (
               <label key={p.name} className="person">
                 <input type="radio" name="assignee" className="sr-only" checked={!turns && assignee === p.id} onChange={() => { setTurns(false); setAssignee(p.id) }} />
-                <span><span aria-hidden="true">{p.emoji}</span> {p.name}</span>
+                <span>{p.name}</span>
               </label>
             ))}
             <label className="person">
               <input type="radio" name="assignee" className="sr-only" checked={turns} onChange={takeTurns} />
-              <span><span aria-hidden="true">🔄</span> Take turns</span>
+              <span>Take turns</span>
             </label>
           </div>
           {turns && (
             <>
               <ol className="turns">
                 {order.map((id, i) => {
-                  const { name, emoji } = byId[id]
+                  const { name } = byId[id]
                   return (
                     <li key={id}>
-                      <span className="turn-name">{i + 1}. <span aria-hidden="true">{emoji}</span> {name}</span>
+                      <span className="turn-name">{i + 1}. {name}</span>
                       <span className="turn-date">{turnDates[i] && fromISO(turnDates[i]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
                       <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${name} earlier`}>↑</button>
                       <button type="button" disabled={i === order.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${name} later`}>↓</button>
@@ -104,6 +105,7 @@ export default function ChoreForm({ chore, today, onSave, onClose }) {
           </label>
         </div>
         <div className="draft-actions">
+          {chore.id && <button type="button" className="link-btn delete-chore" onClick={onDelete}>Delete</button>}
           <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
           <button type="submit" className="btn" disabled={!title.trim()}>{chore.id ? 'Save' : 'Add chore'}</button>
         </div>

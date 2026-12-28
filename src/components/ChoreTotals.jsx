@@ -8,7 +8,7 @@ export default function ChoreTotals({ log, today }) {
   const rows = tally(entries)
 
   return (
-    <section className="panel" aria-label="Who did what">
+    <section aria-label="Who did what">
       <div className="panel-head">
         <h3>Who did what</h3>
         <div className="segmented" role="group" aria-label="Time range">
@@ -21,7 +21,7 @@ export default function ChoreTotals({ log, today }) {
           <thead>
             <tr>
               <th scope="col">Chore</th>
-              {ROOMMATES.map((r) => <th key={r.id} scope="col"><span className="who" data-color={r.color} aria-hidden="true">{r.emoji}</span>{r.name}</th>)}
+              {ROOMMATES.map((r) => <th key={r.id} scope="col">{r.name}</th>)}
             </tr>
           </thead>
           <tbody>

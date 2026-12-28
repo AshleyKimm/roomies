@@ -96,6 +96,7 @@ export function completeChore(data, { choreId, entryId, by, date }) {
   const nextDue = chore.repeat === 'none' ? null : nextAfter(chore, chore.due > date ? chore.due : date)
   const entry = { id: entryId, choreId, title: chore.title, by, date, chore, nextDue }
   return {
+    ...data,
     chores: nextDue ? data.chores.map((c) => (c.id === choreId ? { ...c, due: nextDue } : c)) : data.chores.filter((c) => c.id !== choreId),
     log: [...data.log, entry],
   }
@@ -111,7 +112,31 @@ export function undoEntry(data, entryId) {
   const chores = data.chores.map((c) =>
     c.id === entry.choreId && latest && c.due === entry.nextDue && c.start === entry.chore.start && c.repeat === entry.chore.repeat
       ? { ...c, due: entry.chore.due } : c)
-  return { chores, log }
+  return { ...data, chores, log }
+}
+
+// Today's to-do list. Chores done today stay on it until tomorrow, and a repeating chore's next
+// date waits until then too, so it isn't listed twice. A deleted repeating chore drops off.
+export function todayList(data, today) {
+  const choreById = Object.fromEntries(data.chores.map((c) => [c.id, c]))
+  const done = data.log
+    .filter((e) => e.date === today && (!e.nextDue || choreById[e.choreId]))
+    .map((entry) => ({ entry, chore: choreById[entry.choreId] }))
+    .reverse()
+  const doneIds = new Set(done.map((d) => d.entry.choreId))
+  const todo = data.chores
+    .filter((c) => !(doneIds.has(c.id) && c.due > today))
+    .sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999'))
+  return { done, todo }
+}
+
+export function dueLabel(due, today) {
+  if (!due) return 'any time'
+  const days = daysBetween(today, due)
+  if (days < 0) return days === -1 ? '1 day late' : `${-days} days late`
+  if (days === 0) return 'today'
+  if (days === 1) return 'tomorrow'
+  return fromISO(due).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
 // One row per chore name: { title, counts: { roommateId: n }, total }, most-done first.

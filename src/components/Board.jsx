@@ -4,6 +4,7 @@ import NewNote from './NewNote'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import { ROOMMATES } from '../data/seed'
 import { isUnread } from '../lib/notes'
+import { newId } from '../lib/id'
 
 export default function Board({ me, notes, setNotes }) {
   const [arrange, setArrange] = useLocalStorage('roomies.arrange', 'newest') // newest | oldest | person
@@ -11,6 +12,7 @@ export default function Board({ me, notes, setNotes }) {
   const [filter, setFilter] = useState('all')
   const [from, setFrom] = useState('all')
   const [justRead, setJustRead] = useState([]) // keeps notes in the Unread view while you're still reading them
+  const [showOptions, setShowOptions] = useState(false)
   const [writing, setWriting] = useState(false)
   const board = useRef(null)
   const [noteWidth, setNoteWidth] = useState(0)
@@ -65,8 +67,8 @@ export default function Board({ me, notes, setNotes }) {
       return { ...n, reactions }
     }))
   }
-  function post({ text, color }) {
-    const note = { id: crypto.randomUUID(), text, color, from: me, createdAt: new Date().toISOString(), readBy: [], reactions: {} }
+  function post(text) {
+    const note = { id: newId(), text, from: me, createdAt: new Date().toISOString(), readBy: [], reactions: {} }
     setNotes((all) => [note, ...all])
     setWriting(false)
     clearFilters()
@@ -84,44 +86,51 @@ export default function Board({ me, notes, setNotes }) {
 
   return (
     <>
-      <div className="panel" id="notes">
+      <div className="notes-head">
         <div className="board-bar">
           <div>
             <h2>Notes</h2>
             <p className="sub">
-              {unreadCount ? <><strong>{unreadCount}</strong> new {unreadCount === 1 ? 'note' : 'notes'} for you</> : 'You\u2019re all caught up ✨'}
+              {unreadCount ? <><strong>{unreadCount}</strong> new {unreadCount === 1 ? 'note' : 'notes'} for you</> : 'You\u2019re all caught up'}
             </p>
           </div>
-          <button className="btn" onClick={() => setWriting(true)}>+ New note</button>
+          <div className="board-actions">
+            <button className="link-btn" aria-expanded={showOptions} onClick={() => setShowOptions(!showOptions)}>
+              {filtered ? 'Filter (on)' : 'Filter'}
+            </button>
+            <button className="btn" onClick={() => setWriting(true)}>+ Add</button>
+          </div>
         </div>
 
-        <div className="filters">
-          <div className="segmented" role="group" aria-label="Show">
-            <button aria-pressed={filter === 'all'} onClick={() => showFilter('all')}>All</button>
-            <button aria-pressed={filter === 'unread'} onClick={() => showFilter('unread')}>Unread</button>
+        {showOptions && (
+          <div className="filters panel">
+            <div className="segmented" role="group" aria-label="Show">
+              <button aria-pressed={filter === 'all'} onClick={() => showFilter('all')}>All</button>
+              <button aria-pressed={filter === 'unread'} onClick={() => showFilter('unread')}>Unread</button>
+            </div>
+            <label>
+              From
+              <select value={from} onChange={(e) => setFrom(e.target.value)}>
+                <option value="all">Everyone</option>
+                {ROOMMATES.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+              </select>
+            </label>
+            <label>
+              Arrange
+              <select value={arrange} onChange={(e) => setArrange(e.target.value)}>
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="person">Grouped by person</option>
+              </select>
+            </label>
+            <div className="segmented" role="group" aria-label="Layout">
+              <button aria-pressed={layout !== 'aligned'} onClick={() => setLayout('free')}>Free</button>
+              <button aria-pressed={layout === 'aligned'} onClick={() => setLayout('aligned')}>Aligned</button>
+            </div>
+            {placed.length > 0 && <button className="link-btn" onClick={resetPositions}>Reset positions</button>}
+            {filtered && <button className="link-btn" onClick={clearFilters}>Clear filters</button>}
           </div>
-          <label>
-            From
-            <select value={from} onChange={(e) => setFrom(e.target.value)}>
-              <option value="all">Everyone</option>
-              {ROOMMATES.map((r) => <option key={r.id} value={r.id}>{r.emoji} {r.name}</option>)}
-            </select>
-          </label>
-          <label>
-            Arrange
-            <select value={arrange} onChange={(e) => setArrange(e.target.value)}>
-              <option value="newest">Newest first</option>
-              <option value="oldest">Oldest first</option>
-              <option value="person">Grouped by person</option>
-            </select>
-          </label>
-          <div className="segmented" role="group" aria-label="Layout">
-            <button aria-pressed={layout !== 'aligned'} onClick={() => setLayout('free')}>Free</button>
-            <button aria-pressed={layout === 'aligned'} onClick={() => setLayout('aligned')}>Aligned</button>
-          </div>
-          {placed.length > 0 && <button className="link-btn" onClick={resetPositions}>Reset positions</button>}
-          {filtered && <button className="link-btn" onClick={clearFilters}>Clear filters</button>}
-        </div>
+        )}
       </div>
 
       <section ref={board} className={`board ${layout === 'aligned' ? 'is-aligned' : 'is-free'}`} style={{ '--note-w': `${noteWidth}px`, '--lowest': `${lowest}px` }} aria-label="Notes">
@@ -129,7 +138,7 @@ export default function Board({ me, notes, setNotes }) {
           <Fragment key={person?.id ?? 'all'}>
             {person && (
               <h3 className="group-label">
-                <span aria-hidden="true">{person.emoji}</span> {person.name} <small>{list.length} {list.length === 1 ? 'note' : 'notes'}</small>
+                {person.name} <small>{list.length} {list.length === 1 ? 'note' : 'notes'}</small>
               </h3>
             )}
             {list.map((n) => (
@@ -137,7 +146,6 @@ export default function Board({ me, notes, setNotes }) {
                 key={n.id}
                 note={n}
                 me={me}
-                aligned={layout === 'aligned'}
                 draggable={draggable}
                 layer={layers.indexOf(n.id) + 1}
                 paused={writing}

@@ -1,41 +1,59 @@
-import { addDays, todayISO } from '../lib/chores'
+import { addDays, completeChore, todayISO } from '../lib/chores'
 
 // Starting data so the pages aren't empty the first time you open them.
 export const ROOMMATES = [
-  { id: 'ashley', name: 'Ashley', emoji: '🐦', color: 'blush' },
-  { id: 'jordan', name: 'Jordan', emoji: '🌻', color: 'butter' },
-  { id: 'mina', name: 'Mina', emoji: '🍵', color: 'mint' },
+  { id: 'ashley', name: 'Ashley', initial: 'A' },
+  { id: 'jordan', name: 'Jordan', initial: 'J' },
+  { id: 'mina', name: 'Mina', initial: 'M' },
 ]
-
-export const COLORS = {
-  butter: { paper: '#fff3b0', edge: '#f2dd7a', ink: '#5b4a12' },
-  blush: { paper: '#ffd6e0', edge: '#f4aec0', ink: '#6b2a3c' },
-  mint: { paper: '#cdf2dc', edge: '#9fdcb8', ink: '#1f5136' },
-  sky: { paper: '#d4e8ff', edge: '#a9cdf5', ink: '#1e3f66' },
-  lilac: { paper: '#e6dcff', edge: '#c7b6f5', ink: '#3d2a6b' },
-  peach: { paper: '#ffe0c7', edge: '#f7bf95', ink: '#6b3b15' },
-}
 
 const hoursAgo = (h) => new Date(Date.now() - h * 3600_000).toISOString()
 
 export const SEED_NOTES = [
-  { id: 'n1', text: 'Took the last of the oat milk 🥲 will grab more after class!', from: 'jordan', color: 'butter', createdAt: hoursAgo(2), readBy: [] },
-  { id: 'n2', text: 'Landlord is coming Thursday at 10am to fix the sink.', from: 'mina', color: 'sky', createdAt: hoursAgo(5), readBy: ['jordan'] },
-  { id: 'n3', text: 'Movie night Friday?? I\u2019ll make popcorn 🍿', from: 'ashley', color: 'blush', createdAt: hoursAgo(20), readBy: ['mina'] },
-  { id: 'n4', text: 'Please don\u2019t feed Mochi any more seeds today, he had plenty 🐦', from: 'ashley', color: 'mint', createdAt: hoursAgo(26), readBy: [] },
-  { id: 'n5', text: 'Recycling goes out Wednesday night!', from: 'jordan', color: 'lilac', createdAt: hoursAgo(50), readBy: ['ashley', 'mina'] },
+  { id: 'n1', text: 'Took the last of the oat milk 🥲 will grab more after class!', from: 'jordan', createdAt: hoursAgo(2), readBy: [] },
+  { id: 'n2', text: 'Landlord is coming Thursday at 10am to fix the sink.', from: 'mina', createdAt: hoursAgo(5), readBy: ['jordan'] },
+  { id: 'n3', text: 'Movie night Friday?? I\u2019ll make popcorn 🍿', from: 'ashley', createdAt: hoursAgo(20), readBy: ['mina'] },
+  { id: 'n4', text: 'Please don\u2019t feed Mochi any more seeds today, he had plenty 🐦', from: 'ashley', createdAt: hoursAgo(26), readBy: [] },
+  { id: 'n5', text: 'Recycling goes out Wednesday night!', from: 'jordan', createdAt: hoursAgo(50), readBy: ['ashley', 'mina'] },
 ]
 
 const today = todayISO()
-const chore = (id, title, assignee, due, repeat) => ({ id, title, assignee, due, start: due, repeat })
+const day = (n) => addDays(today, n)
+const chore = (id, title, assignee, start, repeat) => ({ id, title, assignee, due: start, start, repeat })
 
-// assignee null = anyone can do it, unless there's a rotation: roommates who take turns, in order. The log starts empty so the totals only count real chores.
-export const SEED_CHORES = {
-  chores: [
-    chore('c1', 'Wash the dishes', 'ashley', today, 'daily'),
-    chore('c2', 'Take out recycling', 'jordan', addDays(today, 2), 'weekly'),
-    { ...chore('c3', 'Clean the bathroom', null, addDays(today, 4), 'weekly'), rotation: ['mina', 'ashley', 'jordan'] },
-    chore('c4', 'Wipe down the fridge', null, null, 'none'),
-  ],
-  log: [],
+// assignee null = anyone can do it, unless there's a rotation: roommates who take turns, in order.
+// Each chore starts a few weeks back so the calendar and totals have some history to show.
+const CHORES = [
+  chore('c1', 'Wash the dishes', 'ashley', day(-14), 'daily'),
+  chore('c2', 'Take out recycling', 'jordan', day(-19), 'weekly'),
+  { ...chore('c3', 'Clean the bathroom', null, day(-17), 'weekly'), rotation: ['mina', 'ashley', 'jordan'] },
+  chore('c4', 'Wipe down the fridge', null, null, 'none'),
+  chore('c5', 'Vacuum the living room', 'jordan', day(-18), 'weekly'),
+  chore('c6', 'Water the plants', 'mina', day(-2), 'none'),
+]
+
+// [chore, who did it, how many days ago]. The vacuuming due 4 days ago and the plants due 2 days ago were never done.
+const DONE = [
+  ...['ashley', 'ashley', 'mina', 'ashley', 'ashley', 'jordan', 'ashley', 'ashley', 'mina', 'ashley', 'ashley', 'ashley', 'jordan', 'ashley']
+    .map((by, i) => ['c1', by, 14 - i]),
+  ['c2', 'jordan', 19], ['c2', 'jordan', 11], ['c2', 'mina', 5],
+  ['c3', 'mina', 17], ['c3', 'ashley', 10], ['c3', 'jordan', 3],
+  ['c5', 'jordan', 18], ['c5', 'jordan', 11],
+].sort((a, b) => b[2] - a[2])
+
+export const SEED_CHORES = DONE.reduce(
+  (data, [choreId, by, ago]) => completeChore(data, { choreId, entryId: `sample-${choreId}-${ago}`, by, date: day(-ago) }),
+  { chores: CHORES, log: [], samples: true },
+)
+
+// Adds the sample history, once, to chores saved before it existed. Nothing already saved is changed.
+export function addSamples(saved) {
+  if (saved.samples) return saved
+  const logged = new Set(saved.log.map((e) => `${e.choreId} ${e.date}`))
+  return {
+    ...saved,
+    samples: true,
+    chores: [...saved.chores, ...SEED_CHORES.chores.filter((c) => ['c5', 'c6'].includes(c.id))],
+    log: [...SEED_CHORES.log.filter((e) => !logged.has(`${e.choreId} ${e.date}`)), ...saved.log],
+  }
 }

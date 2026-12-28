@@ -33,7 +33,7 @@ export default function ChoreCalendar({ data, today, onUndo }) {
   const picked = items[selected] ?? []
 
   return (
-    <section className="panel" aria-label="Chore calendar">
+    <section aria-label="Chore calendar">
       <div className="panel-head">
         <h3 aria-live="polite">{format(month, { month: 'long', year: 'numeric' })}</h3>
         <div className="cal-nav">
@@ -42,7 +42,7 @@ export default function ChoreCalendar({ data, today, onUndo }) {
           <button className="btn ghost small" onClick={() => shift(1)} aria-label="Next month">›</button>
         </div>
       </div>
-      <p className="legend"><span className="chip done" data-color="mint">✓ done</span> <span className="chip">to do</span></p>
+      <p className="legend"><span className="chip done">✓ done</span> <span className="chip">to do</span></p>
 
       <div className="cal">
         {WEEKDAYS.map((w) => <span key={w} className="weekday" aria-hidden="true">{w}</span>)}
@@ -59,8 +59,8 @@ export default function ChoreCalendar({ data, today, onUndo }) {
             >
               <span className="day-num">{fromISO(d).getDate()}</span>
               {list.slice(0, MAX_CHIPS).map((i) => (
-                <span key={i.key} className={`chip ${i.done ? 'done' : ''}`} data-color={i.who?.color}>
-                  <span>{i.who?.emoji ?? '?'}</span><span className="chip-title">{i.title}</span>
+                <span key={i.key} className={`chip ${i.done ? 'done' : ''}`}>
+                  <b>{i.who?.initial ?? '?'}</b><span className="chip-title">{i.title}</span>
                 </span>
               ))}
               {list.length > MAX_CHIPS && <span className="more">+{list.length - MAX_CHIPS}</span>}
@@ -76,7 +76,6 @@ export default function ChoreCalendar({ data, today, onUndo }) {
           {picked.map((i) => (
             <li key={i.key}>
               <span>
-                <span aria-hidden="true">{i.who?.emoji ?? '?'}</span>{' '}
                 {i.done ? <><strong>{i.who?.name ?? 'Someone'}</strong> did “{i.title}” ✓</> : <>“{i.title}” to do: <strong>{i.who?.name ?? 'anyone'}</strong></>}
               </span>
               {i.done && <button className="link-btn" onClick={() => onUndo(i.entryId)} aria-label={`Undo ${i.title}`}>Undo</button>}

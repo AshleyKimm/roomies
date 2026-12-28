@@ -38,9 +38,9 @@ export default function ReactButton({ value, open, onOpenChange, onReact }) {
           ))}
         </div>
       )}
-      <button ref={button} className="react-btn" aria-expanded={open} onClick={() => onOpenChange(!open)}
+      <button ref={button} className="react-btn" title="React" aria-expanded={open} onClick={() => onOpenChange(!open)}
         aria-label={value ? `Your reaction: ${REACTIONS[value] ?? value}. Change it` : 'React to this note'}>
-        {value ?? <><span aria-hidden="true">☺</span><span className="react-word">React</span></>}
+        {value ?? '☺'}
       </button>
     </div>
   )
