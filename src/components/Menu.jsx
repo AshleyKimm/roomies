@@ -1,7 +1,8 @@
-// Groceries and Rent join this list once they're built.
 const SECTIONS = [
   { id: 'chores', label: 'Chores' },
   { id: 'board', label: 'Notes' },
+  { id: 'groceries', label: 'Groceries' },
+  { id: 'rent', label: 'Rent' },
 ]
 
 // The main menu: small sticky notes along the top of the board. `waiting` is how many things need you.

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { fits } from '../lib/saved'
 
 // Keeps a piece of state in the browser's localStorage so notes survive a page refresh.
 // This is a stand-in until Roomies has a real backend shared by everyone in the home.
@@ -7,7 +8,8 @@ export function useLocalStorage(key, initialValue, upgrade = (saved) => saved) {
   const [value, setValue] = useState(() => {
     try {
       const saved = localStorage.getItem(key)
-      return saved !== null ? upgrade(JSON.parse(saved)) : initialValue
+      const value = saved !== null ? JSON.parse(saved) : null
+      return fits(value, initialValue) ? upgrade(value) : initialValue
     } catch {
       return initialValue // private mode or blocked storage: just start fresh
     }

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import ReactButton from './ReactButton'
 import { useDrag } from '../hooks/useDrag'
 import { useSeen } from '../hooks/useSeen'
-import { ROOMMATES } from '../data/seed'
+import { useHome } from '../hooks/useHome'
 
 // A stable "random" number from -1 to 1 per note, so notes don't jump around between renders.
 function noteRandom(id, salt) {
@@ -23,15 +23,15 @@ function timeAgo(iso) {
 }
 
 const ARROWS = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }
-const byId = Object.fromEntries(ROOMMATES.map((r) => [r.id, r]))
 
 export default function StickyNote({ note, me, draggable, layer, paused, onMarkRead, onMove, onReact, onDelete }) {
+  const { byId } = useHome()
   const ref = useRef(null)
   const [picking, setPicking] = useState(false)
   const author = byId[note.from]
   const mine = note.from === me
   const read = mine || note.readBy.includes(me)
-  const readers = ROOMMATES.filter((r) => r.id !== note.from && note.readBy.includes(r.id))
+  const readers = note.readBy.filter((id) => id !== note.from && byId[id]).map((id) => byId[id])
   const reactions = note.reactions ?? {}
 
   useSeen(ref, { enabled: !read && !paused, onSeen: () => onMarkRead(note.id) })

@@ -5,7 +5,7 @@ import { isUnread } from '../../../src/lib/notes'
 import NoteForm from '../components/NoteForm'
 import StickyNote from '../components/StickyNote'
 import { Button, Chip, Link, Notice, Row, T } from '../components/ui'
-import { ROOMMATES, useStore } from '../lib/store'
+import { useStore } from '../lib/store'
 import { C } from '../lib/theme'
 
 const ARRANGE = { newest: 'Newest', oldest: 'Oldest', person: 'By person' }
@@ -19,7 +19,7 @@ const Options = ({ label, options, value, onPick }) => (
 )
 
 export default function Notes() {
-  const { me, notes, setNotes, arrange, setArrange, layout, setLayout } = useStore()
+  const { me, people, notes, setNotes, arrange, setArrange, layout, setLayout } = useStore()
   const [filter, setFilter] = useState('all')
   const [from, setFrom] = useState('all')
   const [justRead, setJustRead] = useState([]) // keeps notes in the Unread view while you're still reading them
@@ -39,7 +39,7 @@ export default function Notes() {
     .filter((n) => filter === 'all' || isUnread(n, me) || justRead.includes(`${me}:${n.id}`))
     .sort((a, b) => (new Date(b.createdAt) - new Date(a.createdAt)) * (arrange === 'oldest' ? -1 : 1))
   const groups = arrange === 'person'
-    ? ROOMMATES.map((r) => ({ person: r, list: shown.filter((n) => n.from === r.id) })).filter((g) => g.list.length)
+    ? people.map((r) => ({ person: r, list: shown.filter((n) => n.from === r.id) })).filter((g) => g.list.length)
     : [{ person: null, list: shown }]
   const free = layout === 'free'
   const draggable = free && arrange !== 'person'
@@ -92,7 +92,7 @@ export default function Notes() {
   }
   function remove(note) {
     setNotes((all) => all.filter((n) => n.id !== note.id))
-    setNotice({ text: 'Note taken down', undo: () => setNotes((all) => [note, ...all]) })
+    setNotice({ text: 'Note taken down', run: () => setNotes((all) => [note, ...all]) })
   }
   const move = (id, pos) => setNotes((all) => all.map((n) => (n.id === id ? { ...n, pos, movedAt: Date.now() } : n)))
 
@@ -110,7 +110,7 @@ export default function Notes() {
         {showOptions && (
           <View style={s.options}>
             <Options label="Show" options={{ all: 'All', unread: 'Unread' }} value={filter} onPick={(v) => { setFilter(v); setJustRead([]) }} />
-            <Options label="From" options={{ all: 'Everyone', ...Object.fromEntries(ROOMMATES.map((r) => [r.id, r.name])) }} value={from} onPick={setFrom} />
+            <Options label="From" options={{ all: 'Everyone', ...Object.fromEntries(people.map((r) => [r.id, r.name])) }} value={from} onPick={setFrom} />
             <Options label="Order" options={ARRANGE} value={arrange} onPick={setArrange} />
             <Options label="Layout" options={{ free: 'Free', aligned: 'Aligned' }} value={layout} onPick={setLayout} />
             <Row style={{ gap: 18 }}>

@@ -8,6 +8,7 @@ export const REPEATS = {
   biweekly: 'Every 2 weeks',
   monthly: 'Every month',
 }
+const MAX_LOG = 1000 // keeps the shared copy well under the database's 1 MB limit
 const STEP_DAYS = { daily: 1, weekly: 7, biweekly: 14 }
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -98,7 +99,7 @@ export function completeChore(data, { choreId, entryId, by, date }) {
   return {
     ...data,
     chores: nextDue ? data.chores.map((c) => (c.id === choreId ? { ...c, due: nextDue } : c)) : data.chores.filter((c) => c.id !== choreId),
-    log: [...data.log, entry],
+    log: [...data.log, entry].slice(-MAX_LOG),
   }
 }
 
@@ -137,17 +138,4 @@ export function dueLabel(due, today) {
   if (days === 0) return 'today'
   if (days === 1) return 'tomorrow'
   return fromISO(due).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
-}
-
-// One row per chore name: { title, counts: { roommateId: n }, total }, most-done first.
-export function tally(log) {
-  const rows = new Map()
-  for (const e of log) {
-    const key = e.title.trim().toLowerCase()
-    const row = rows.get(key) ?? { title: e.title, counts: {}, total: 0 }
-    row.counts[e.by] = (row.counts[e.by] ?? 0) + 1
-    row.total++
-    rows.set(key, row)
-  }
-  return [...rows.values()].sort((a, b) => b.total - a.total || a.title.localeCompare(b.title))
 }

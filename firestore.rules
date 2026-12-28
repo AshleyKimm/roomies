@@ -1,0 +1,81 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function homePath(id) { return /databases/$(database)/documents/homes/$(id); }
+    function invitePath(code) { return /databases/$(database)/documents/invites/$(code); }
+
+    // Which home you live in. Only you can see it.
+    match /users/{user} {
+      allow get, delete: if signedIn() && uid() == user;
+      allow create, update: if signedIn() && uid() == user && request.resource.data.keys().hasOnly(['homeId'])
+        && (request.resource.data.homeId == null || (request.resource.data.homeId is string && request.resource.data.homeId.size() <= 40));
+    }
+
+    // An invite code only says which home it opens. You have to know the code: codes can't be listed.
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['homeId']) && code.matches('^[A-Z0-9]{10}$')
+        && getAfter(homePath(request.resource.data.homeId)).data.invite == code
+        && uid() in getAfter(homePath(request.resource.data.homeId)).data.members;
+      // Only once the home has stopped using it.
+      allow delete: if signedIn() && uid() in get(homePath(resource.data.homeId)).data.members
+        && (!existsAfter(homePath(resource.data.homeId)) || getAfter(homePath(resource.data.homeId)).data.invite != code);
+    }
+
+    match /homes/{home} {
+      function before() { return resource.data; }
+      function after() { return request.resource.data; }
+      function livesHere() { return signedIn() && uid() in before().members; }
+      function inviteWorks() { return getAfter(invitePath(after().invite)).data.homeId == home; }
+
+      function photoIsSafe(photo) { return photo == null || (photo is string && photo.size() < 1000 && photo.matches('^https://[a-z0-9-]+[.]googleusercontent[.]com/.*')); }
+      function myEntryIsValid() {
+        let me = after().people[uid()];
+        return me.keys().hasOnly(['name', 'photo', 'code']) && me.name is string && me.name.size() > 0 && me.name.size() <= 30 && photoIsSafe(me.photo);
+      }
+      // You can only ever change your own name and photo.
+      function onlyMyEntry() { return after().people.diff(before().people).affectedKeys().hasOnly([uid()]) && myEntryIsValid(); }
+
+      function joining() {
+        return !(uid() in before().members) && before().members.size() < 20
+          && after().members == before().members.concat([uid()]) && after().invite == before().invite
+          && onlyMyEntry() && after().people[uid()].code == before().invite; // proves you have the current code
+      }
+      function editingMyself() {
+        return after().invite == before().invite && onlyMyEntry()
+          && (after().members == before().members || after().members == before().members.removeAll([uid()]));
+      }
+      // A new invite code, which can also remove one roommate.
+      function changingTheCode() {
+        return after().people == before().people && after().invite != before().invite && inviteWorks()
+          && uid() in after().members && before().members.hasAll(after().members)
+          && after().members.toSet().size() == after().members.size()
+          && after().members.size() >= before().members.size() - 1;
+      }
+
+      allow get: if livesHere();
+      allow create: if signedIn() && home.size() == 20 && after().keys().hasOnly(['members', 'people', 'invite'])
+        && after().members == [uid()] && after().people.keys().hasOnly([uid()]) && myEntryIsValid() && inviteWorks();
+      allow update: if signedIn() && after().keys().hasOnly(['members', 'people', 'invite'])
+        && (joining() || (livesHere() && (editingMyself() || changingTheCode())));
+      allow delete: if signedIn() && before().members == [uid()]; // the last person leaving
+
+      // Notes, chores, groceries, rent and reminders: only for people who live here.
+      match /data/{key} {
+        function members() { return get(homePath(home)).data.members; }
+        function valid() {
+          let value = request.resource.data.value;
+          return request.resource.data.keys().hasOnly(['value'])
+            && ((key in ['notes', 'groceries', 'reminders'] && value is list && value.size() <= 2000)
+              || (key == 'chores' && value is map && value.chores is list && value.log is list)
+              || (key == 'rent' && value is map && value.costs is list && value.paid is map && value.total is int && value.total >= 0));
+        }
+        allow get: if signedIn() && uid() in members();
+        allow create, update: if signedIn() && uid() in members() && valid();
+        allow delete: if signedIn() && members() == [uid()];
+      }
+    }
+  }
+}

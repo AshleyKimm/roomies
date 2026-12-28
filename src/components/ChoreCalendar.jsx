@@ -1,14 +1,14 @@
 import { useState } from 'react'
-import { ROOMMATES } from '../data/seed'
+import { useHome } from '../hooks/useHome'
 import { addDays, assigneeOn, dueDates, fromISO, toISO } from '../lib/chores'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MAX_CHIPS = 3
-const byId = Object.fromEntries(ROOMMATES.map((r) => [r.id, r]))
 const format = (iso, options) => fromISO(iso).toLocaleDateString(undefined, options)
 
 // Month view: solid chips are finished chores, dashed chips are still to do.
 export default function ChoreCalendar({ data, today, onUndo }) {
+  const { byId } = useHome()
   const [month, setMonth] = useState(`${today.slice(0, 7)}-01`)
   const [selected, setSelected] = useState(today)
 

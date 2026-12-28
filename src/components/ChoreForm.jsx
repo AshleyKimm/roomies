@@ -1,17 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { ROOMMATES } from '../data/seed'
+import { useHome } from '../hooks/useHome'
 import { newId } from '../lib/id'
 import { REPEATS, fromISO, nextAfter, turnOrder, withTurnOrder } from '../lib/chores'
 
-const byId = Object.fromEntries(ROOMMATES.map((r) => [r.id, r]))
-const PEOPLE = [{ id: null, name: 'Anyone' }, ...ROOMMATES]
-
 // Pop-up for adding a chore, or editing one when `chore` already has an id.
 export default function ChoreForm({ chore, today, onSave, onDelete, onClose }) {
+  const { people, byId } = useHome()
   const [title, setTitle] = useState(chore.title ?? '')
   const [assignee, setAssignee] = useState(chore.assignee ?? null)
   const [turns, setTurns] = useState(Boolean(chore.rotation))
-  const [order, setOrder] = useState(() => (chore.rotation ? turnOrder(chore) : ROOMMATES.map((r) => r.id)))
+  const [order, setOrder] = useState(() => (chore.rotation ? turnOrder(chore) : people.map((r) => r.id)))
   const [due, setDue] = useState(chore.due ?? '')
   const [repeat, setRepeat] = useState(chore.repeat ?? 'none')
   const dialog = useRef(null)
@@ -59,8 +57,8 @@ export default function ChoreForm({ chore, today, onSave, onDelete, onClose }) {
         <fieldset>
           <legend>Who’s doing it?</legend>
           <div className="people">
-            {PEOPLE.map((p) => (
-              <label key={p.name} className="person">
+            {[{ id: null, name: 'Anyone' }, ...people].map((p) => (
+              <label key={p.id ?? 'anyone'} className="person">
                 <input type="radio" name="assignee" className="sr-only" checked={!turns && assignee === p.id} onChange={() => { setTurns(false); setAssignee(p.id) }} />
                 <span>{p.name}</span>
               </label>
@@ -86,7 +84,7 @@ export default function ChoreForm({ chore, today, onSave, onDelete, onClose }) {
                   )
                 })}
               </ol>
-              {ROOMMATES.filter((r) => !order.includes(r.id)).map((r) => (
+              {people.filter((r) => !order.includes(r.id)).map((r) => (
                 <button key={r.id} type="button" className="link-btn" onClick={() => setOrder([...order, r.id])}>+ Add {r.name}</button>
               ))}
             </>

@@ -1,23 +1,24 @@
 import { useRef, useState } from 'react'
 import ChoreForm from './ChoreForm'
 import ChoreCalendar from './ChoreCalendar'
-import ChoreTotals from './ChoreTotals'
+import Notice from './Notice'
+import Who from './Who'
+import { useHome } from '../hooks/useHome'
+import { useRemind } from '../hooks/useRemind'
 import { reducedMotion, useSlidingList } from '../hooks/useSlidingList'
-import { ROOMMATES } from '../data/seed'
 import { newId } from '../lib/id'
-import { assigneeOn, completeChore, dueLabel, dueNow, removeChore, saveChore, todayISO, todayList, undoEntry } from '../lib/chores'
+import { assigneeOn, completeChore, dueLabel, dueNow, removeChore, saveChore, todayList, undoEntry } from '../lib/chores'
 
-const byId = Object.fromEntries(ROOMMATES.map((r) => [r.id, r]))
+const VIEWS = { todo: 'To do', calendar: 'Calendar' }
 
-const VIEWS = { todo: 'To do', calendar: 'Calendar', totals: 'Who did what' }
-
-export default function Chores({ me, data, setData }) {
+export default function Chores({ today }) {
+  const { me, people, byId, chores: data, setChores: setData } = useHome()
   const [view, setView] = useState('todo')
   const [editing, setEditing] = useState(null) // null = closed, {} = new chore, or the chore being edited
-  const [notice, setNotice] = useState(null) // { text, undo }
+  const [notice, setNotice] = useState(null) // { text, label, run }
   const list = useRef(null)
   useSlidingList(list)
-  const today = todayISO()
+  const { remind, reminded } = useRemind(today, setNotice)
 
   const isLate = (c) => c.due && c.due < today
   const myDueCount = dueNow(data.chores, me, today).length
@@ -33,7 +34,7 @@ export default function Chores({ me, data, setData }) {
   function remove(chore) {
     setData((d) => removeChore(d, chore.id))
     setEditing(null)
-    setNotice({ text: `Removed “${chore.title}”.`, undo: () => setData((d) => saveChore(d, chore)) })
+    setNotice({ text: `Removed “${chore.title}”.`, run: () => setData((d) => saveChore(d, chore)) })
   }
   function save(chore) {
     setData((d) => saveChore(d, chore))
@@ -71,7 +72,7 @@ export default function Chores({ me, data, setData }) {
               return (
                 <li key={e.id} data-row={e.choreId} className="chore is-done">
                   <button className="chore-open" disabled={!chore} onClick={() => setEditing(chore)} title={chore && 'Edit'}>
-                    <span className="who" aria-hidden="true">{who?.initial}</span>
+                    <Who person={who} />
                     <span className="chore-info">
                       <strong>{e.title}</strong>
                       <span className="chore-meta">{e.by === me ? 'You' : who?.name} · done</span>
@@ -83,10 +84,11 @@ export default function Chores({ me, data, setData }) {
             })}
             {todo.map((c) => {
               const who = byId[assigneeOn(c, c.due)]
+              const target = { to: who?.id, kind: 'chore', ref: c.id, due: c.due }
               return (
                 <li key={c.id} data-row={c.id} className="chore">
                   <button className="chore-open" onClick={() => setEditing(c)} title="Edit">
-                    <span className={`who ${who ? '' : 'anyone'}`} aria-hidden="true">{who?.initial ?? '?'}</span>
+                    <Who person={who} />
                     <span className="chore-info">
                       <strong>{c.title}</strong>
                       <span className="chore-meta">
@@ -94,6 +96,9 @@ export default function Chores({ me, data, setData }) {
                       </span>
                     </span>
                   </button>
+                  {who && who.id !== me && people.includes(who) && c.due && c.due <= today && (
+                    <button className="link-btn" disabled={reminded(target)} onClick={() => remind(target, c.title)} aria-label={`${reminded(target) ? 'Reminded' : 'Remind'} ${who.name}: ${c.title}`}>{reminded(target) ? 'Reminded' : 'Remind'}</button>
+                  )}
                   <button className="check" onClick={() => markDone(c)} aria-label={`I did it: ${c.title}`} title="I did it">✓</button>
                 </li>
               )
@@ -101,18 +106,9 @@ export default function Chores({ me, data, setData }) {
           </ul>
         )}
         {view === 'calendar' && <ChoreCalendar data={data} today={today} onUndo={undoDone} />}
-        {view === 'totals' && <ChoreTotals log={data.log} today={today} />}
       </section>
 
-      <div role="status">
-        {notice && (
-          <p className="notice">
-            <span>{notice.text}</span>
-            <button className="link-btn" onClick={() => { notice.undo(); setNotice(null) }}>Undo</button>
-            <button className="link-btn" onClick={() => setNotice(null)} aria-label="Dismiss">×</button>
-          </p>
-        )}
-      </div>
+      <Notice notice={notice} onClose={() => setNotice(null)} />
 
       {editing && (
         <ChoreForm chore={editing} today={today} onSave={save} onDelete={() => remove(editing)} onClose={() => setEditing(null)} />

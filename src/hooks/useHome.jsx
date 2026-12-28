@@ -1,0 +1,82 @@
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { firebaseConfig } from '../data/firebase'
+import { ROOMMATES, SEED_CHORES, SEED_GROCERIES, SEED_NOTES, SEED_RENT, addSamples } from '../data/seed'
+import { errorText, peopleIn } from '../lib/cloud'
+import { withInitial } from '../lib/people'
+import { useLocalStorage } from './useLocalStorage'
+
+const Home = createContext(null)
+// Everything the pages need: who lives here, who you are, and the shared lists.
+// eslint-disable-next-line react/only-export-components
+export const useHome = () => useContext(Home)
+
+// A home saved only in this browser, with sample roommates, for trying Roomies without an account.
+function useDeviceHome() {
+  const [me, setMe] = useLocalStorage('roomies.me', ROOMMATES[0].id)
+  const [saved, setPeople] = useLocalStorage('roomies.people', ROOMMATES)
+  const [notes, setNotes] = useLocalStorage('roomies.notes', SEED_NOTES)
+  const [chores, setChores] = useLocalStorage('roomies.chores', SEED_CHORES, addSamples)
+  const [groceries, setGroceries] = useLocalStorage('roomies.groceries', SEED_GROCERIES)
+  const [rent, setRent] = useLocalStorage('roomies.rent', SEED_RENT)
+  const [reminders, setReminders] = useLocalStorage('roomies.reminders', [])
+  const people = (saved.length ? saved : ROOMMATES).map(withInitial)
+  return {
+    me: people.some((p) => p.id === me) ? me : people[0].id,
+    setMe, people, byId: Object.fromEntries(people.map((p) => [p.id, p])),
+    notes, setNotes, chores, setChores, groceries, setGroceries, rent, setRent, reminders, setReminders,
+    rename: async (name) => setPeople((all) => all.map((p) => (p.id === me ? { ...p, name: name.trim() } : p))),
+  }
+}
+
+// Follows the signed-in account. Firebase is only downloaded once it has been set up.
+function useCloud(onError) {
+  const [cloud, setCloud] = useState(null)
+  const [state, setState] = useState({ status: firebaseConfig ? 'loading' : 'off' })
+  useEffect(() => {
+    if (!firebaseConfig) return
+    let stop = () => {}
+    let left = false
+    import('../lib/firebase').then((m) => {
+      if (left) return
+      setCloud(m.cloud)
+      stop = m.cloud.watch(setState, onError)
+    }, onError)
+    return () => {
+      left = true
+      stop()
+    }
+  }, [onError])
+  return { cloud, state }
+}
+
+export function HomeProvider({ children }) {
+  const [problem, setProblem] = useState(null)
+  const onError = useCallback((e) => setProblem(errorText(e)), [])
+  const [onDevice, setOnDevice] = useLocalStorage('roomies.device', false)
+  const device = useDeviceHome()
+  const { cloud, state } = useCloud(onError)
+
+  const shared = { cloud, onError, problem, clearProblem: () => setProblem(null), hasAccounts: Boolean(firebaseConfig) }
+  let home
+  if (state.status === 'ready') {
+    const { user, homeId, data } = state
+    const set = (key) => (next) => cloud.change(key, next, onError)
+    home = {
+      ...shared, status: 'ready', user, code: state.home.invite, me: user.uid, ...peopleIn(state.home, withInitial), ...data,
+      setNotes: set('notes'), setChores: set('chores'), setGroceries: set('groceries'), setRent: set('rent'), setReminders: set('reminders'),
+      rename: (name) => cloud.rename(user, homeId, name),
+      newCode: () => cloud.newCode(homeId, state.home),
+      removeRoommate: (id) => cloud.removeRoommate(homeId, state.home, id),
+      leave: () => cloud.leaveHome(user, homeId, state.home),
+      deleteAccount: (password) => cloud.deleteAccount(user, homeId, state.home, password),
+      signOut: cloud.signOut,
+    }
+  } else if (state.status === 'loading' || state.status === 'noHome') {
+    home = { ...shared, status: state.status, user: state.user, signOut: cloud?.signOut, deleteAccount: (password) => cloud.deleteAccount(state.user, null, null, password) }
+  } else {
+    home = onDevice
+      ? { ...shared, ...device, status: 'ready', user: null, signOut: async () => setOnDevice(false) }
+      : { ...shared, status: 'signedOut', useDevice: () => setOnDevice(true) }
+  }
+  return <Home.Provider value={home}>{children}</Home.Provider>
+}

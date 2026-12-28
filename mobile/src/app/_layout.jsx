@@ -9,11 +9,38 @@ import { StyleSheet, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import Header from '../components/Header'
+import HomeSetup from '../components/HomeSetup'
 import Loading from '../components/Loading'
-import { StoreProvider } from '../lib/store'
+import Login from '../components/Login'
+import Nudges from '../components/Nudges'
+import { Notice } from '../components/ui'
+import { StoreProvider, useStore } from '../lib/store'
 import { C } from '../lib/theme'
 
+export { ErrorBoundary } from '../components/Oops'
+
 const LOADING_MS = 900 // long enough for the loading page to be seen
+
+function Screen() {
+  const { status, problem, clearProblem } = useStore()
+  if (status === 'loading') return <Loading />
+  if (status === 'signedOut') return <Login />
+  if (status === 'noHome') return <HomeSetup />
+  return (
+    <>
+      <SafeAreaView edges={['top', 'left', 'right']} style={s.freezer}>
+        <Header />
+      </SafeAreaView>
+      <View style={s.seam} />
+      <View style={s.door}>
+        <Nudges />
+        <Slot />
+        <View pointerEvents="none" style={s.handle} />
+        <Notice notice={problem && { text: problem }} onClose={clearProblem} />
+      </View>
+    </>
+  )
+}
 
 export default function Layout() {
   const [loaded, failed] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold })
@@ -29,14 +56,7 @@ export default function Layout() {
       <SafeAreaProvider>
         <StoreProvider>
           <StatusBar style="dark" />
-          <SafeAreaView edges={['top', 'left', 'right']} style={s.freezer}>
-            <Header />
-          </SafeAreaView>
-          <View style={s.seam} />
-          <View style={s.door}>
-            <Slot />
-            <View pointerEvents="none" style={s.handle} />
-          </View>
+          <Screen />
         </StoreProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

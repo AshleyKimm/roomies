@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { assigneeOn, dueDates, fromISO } from '../../../src/lib/chores'
 import { monthDays, monthOf } from '../lib/calendar'
-import { byId } from '../lib/store'
+import { useStore } from '../lib/store'
 import { C } from '../lib/theme'
 import MonthGrid from './MonthGrid'
 import { Link, Row, T } from './ui'
@@ -11,6 +11,7 @@ const MAX_DOTS = 3
 
 // Filled dots are finished chores, open ones are still to do.
 export default function ChoreCalendar({ data, today, onUndo }) {
+  const { byId } = useStore()
   const [month, setMonth] = useState(monthOf(today))
   const [selected, setSelected] = useState(today)
   const days = monthDays(month)

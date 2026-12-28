@@ -3,19 +3,18 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native'
 import { REPEATS, addDays, dueLabel, fromISO, nextAfter, turnOrder, withTurnOrder } from '../../../src/lib/chores'
 import { newId } from '../../../src/lib/id'
 import { monthOf } from '../lib/calendar'
-import { ROOMMATES, byId } from '../lib/store'
+import { useStore } from '../lib/store'
 import { C, F } from '../lib/theme'
 import MonthGrid from './MonthGrid'
-import { Button, Chip, Link, Popup, Row, T } from './ui'
-
-const Chips = (props) => <Row style={{ flexWrap: 'wrap', gap: 7 }} {...props} />
+import { Button, Chip, Chips, Link, Popup, Row, T } from './ui'
 
 // Pop-up for adding a chore, or editing one when `chore` already has an id.
 export default function ChoreForm({ chore, today, onSave, onDelete, onClose }) {
+  const { people, byId } = useStore()
   const [title, setTitle] = useState(chore.title ?? '')
   const [assignee, setAssignee] = useState(chore.assignee ?? null)
   const [turns, setTurns] = useState(Boolean(chore.rotation))
-  const [order, setOrder] = useState(() => (chore.rotation ? turnOrder(chore) : ROOMMATES.map((r) => r.id)))
+  const [order, setOrder] = useState(() => (chore.rotation ? turnOrder(chore) : people.map((r) => r.id)))
   const [due, setDue] = useState(chore.due ?? null)
   const [repeat, setRepeat] = useState(chore.repeat ?? 'none')
   const [month, setMonth] = useState(null) // the month shown while picking a date
@@ -53,7 +52,7 @@ export default function ChoreForm({ chore, today, onSave, onDelete, onClose }) {
       <T font="bold">Who</T>
       <Chips>
         <Chip title="Anyone" on={!turns && !assignee} onPress={() => { setTurns(false); setAssignee(null) }} />
-        {ROOMMATES.map((r) => <Chip key={r.id} title={r.name} on={!turns && assignee === r.id} onPress={() => { setTurns(false); setAssignee(r.id) }} />)}
+        {people.map((r) => <Chip key={r.id} title={r.name} on={!turns && assignee === r.id} onPress={() => { setTurns(false); setAssignee(r.id) }} />)}
         <Chip title="Take turns" on={turns} onPress={takeTurns} />
       </Chips>
       {turns && (
@@ -66,7 +65,7 @@ export default function ChoreForm({ chore, today, onSave, onDelete, onClose }) {
               <Pressable hitSlop={4} disabled={order.length <= 2} style={[s.small, order.length <= 2 && { opacity: 0.3 }]} accessibilityRole="button" accessibilityLabel={`Leave ${byId[id].name} out`} onPress={() => setOrder(order.filter((o) => o !== id))}><T>×</T></Pressable>
             </Row>
           ))}
-          {ROOMMATES.filter((r) => !order.includes(r.id)).map((r) => <Link key={r.id} title={`+ Add ${r.name}`} onPress={() => setOrder([...order, r.id])} />)}
+          {people.filter((r) => !order.includes(r.id)).map((r) => <Link key={r.id} title={`+ Add ${r.name}`} onPress={() => setOrder([...order, r.id])} />)}
         </View>
       )}
 

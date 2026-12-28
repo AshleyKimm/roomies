@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
-import { ROOMMATES, byId } from '../lib/store'
+import { useStore } from '../lib/store'
 import { C, F, SHADOW } from '../lib/theme'
 import { Magnet, Row, T } from './ui'
 
@@ -29,12 +29,13 @@ const clamp = (n, max) => Math.min(Math.max(n, 0), Math.max(max, 0))
 
 // Press and hold to pick a note up, then drag it anywhere on the door.
 export default function StickyNote({ note, me, free, draggable, layer, board, onLayout, onDragging, onRead, onMove, onReact, onDelete }) {
+  const { byId } = useStore()
   const [box, setBox] = useState(null) // where the note sits on the door
   const [drag, setDrag] = useState(null) // how far it's been dragged, or null
   const [picking, setPicking] = useState(false)
   const mine = note.from === me
   const unread = !mine && !note.readBy.includes(me)
-  const readers = ROOMMATES.filter((r) => r.id !== note.from && note.readBy.includes(r.id))
+  const readers = note.readBy.filter((id) => id !== note.from && byId[id]).map((id) => byId[id])
   const placed = draggable && note.pos
   const width = free ? board.width * 0.8 : board.width
   const room = board.width - width

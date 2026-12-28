@@ -1,10 +1,11 @@
 import { addDays, completeChore, todayISO } from '../lib/chores'
+import { monthOf, shiftMonth } from '../lib/money'
 
 // Starting data so the pages aren't empty the first time you open them.
 export const ROOMMATES = [
-  { id: 'ashley', name: 'Ashley', initial: 'A' },
-  { id: 'jordan', name: 'Jordan', initial: 'J' },
-  { id: 'mina', name: 'Mina', initial: 'M' },
+  { id: 'ashley', name: 'Ashley' },
+  { id: 'jordan', name: 'Jordan' },
+  { id: 'mina', name: 'Mina' },
 ]
 
 const hoursAgo = (h) => new Date(Date.now() - h * 3600_000).toISOString()
@@ -22,7 +23,7 @@ const day = (n) => addDays(today, n)
 const chore = (id, title, assignee, start, repeat) => ({ id, title, assignee, due: start, start, repeat })
 
 // assignee null = anyone can do it, unless there's a rotation: roommates who take turns, in order.
-// Each chore starts a few weeks back so the calendar and totals have some history to show.
+// Each chore starts a few weeks back so the calendar has some history to show.
 const CHORES = [
   chore('c1', 'Wash the dishes', 'ashley', day(-14), 'daily'),
   chore('c2', 'Take out recycling', 'jordan', day(-19), 'weekly'),
@@ -56,4 +57,26 @@ export function addSamples(saved) {
     chores: [...saved.chores, ...SEED_CHORES.chores.filter((c) => ['c5', 'c6'].includes(c.id))],
     log: [...SEED_CHORES.log.filter((e) => !logged.has(`${e.choreId} ${e.date}`)), ...saved.log],
   }
+}
+
+export const SEED_GROCERIES = [
+  { id: 'g1', name: 'Oat milk', by: 'jordan', boughtBy: null },
+  { id: 'g2', name: 'Eggs', by: 'mina', boughtBy: null },
+  { id: 'g3', name: 'Dish soap', by: 'ashley', boughtBy: null },
+  { id: 'g4', name: 'Paper towels', by: 'mina', boughtBy: 'ashley' },
+]
+
+const month = monthOf(today)
+const lastMonth = shiftMonth(month, -1)
+const paid = (m, ids) => Object.fromEntries(ids.map((id) => [id, { amount: 80000, date: `${m}-01` }]))
+export const SEED_RENT = {
+  total: 240000,
+  day: 1,
+  shares: null,
+  since: lastMonth,
+  paid: { [lastMonth]: paid(lastMonth, ['ashley', 'jordan', 'mina']), [month]: paid(month, ['ashley', 'mina']) },
+  costs: [
+    { id: 'b1', title: 'Groceries', amount: 6420, paidBy: 'ashley', split: ['ashley', 'jordan', 'mina'], date: day(-3) },
+    { id: 'b2', title: 'Internet', amount: 5500, paidBy: 'mina', split: ['ashley', 'jordan', 'mina'], date: day(-9) },
+  ],
 }

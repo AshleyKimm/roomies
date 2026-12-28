@@ -1,18 +1,56 @@
 # Roomies
 
-A home base for roommates: a chore planner and a notes board now, with grocery splitting and rent splitting next.
+A home base for roommates: chores, notes, groceries and rent in one calm place. There's a website and a phone app, and they share the same home.
+
+**Try it:** [ashleykimm.github.io/roomies](https://ashleykimm.github.io/roomies/)
+
+| Chores | Calendar |
+| --- | --- |
+| ![To-do list with late chores and a Remind button](docs/screenshots/chores.png) | ![Month calendar of done and upcoming chores](docs/screenshots/calendar.png) |
+| **Notes** | **Groceries** |
+| ![Sticky notes showing who read them](docs/screenshots/notes.png) | ![Shopping list with bought items greyed out](docs/screenshots/groceries.png) |
+| **Rent** | **Profile** |
+| ![Each roommate's share of the rent and who has paid](docs/screenshots/rent.png) | ![Profile with display name](docs/screenshots/profile.png) |
+
+On the phone:
+
+![Chores, notes, groceries, rent and profile in the phone app](docs/screenshots/phone.png)
+
+## What it does
+
+**Chores** (the page the app opens on)
+- Add a chore, give it to someone or leave it for anyone, and set a due date and a repeat.
+- Or take turns: choose who and in what order, and each repeat goes to the next person.
+- Tick a chore when it's done. It slides to the top of the list, greyed out, until tomorrow. Tick it again to undo.
+- The calendar shows what was done and what's still to do.
+- **Remind** a roommate whose chore is due or late. They see it at the top of the app until it's done or dismissed. You can also send the same words as a text.
+
+**Notes**
+- Sticky notes you can drag anywhere, or line up neatly. On a phone, press and hold first.
+- A note counts as read after about 2 seconds on screen. You can see who has read it, and react with an emoji.
+- Filter by unread or by person, and sort by newest, oldest or person.
+
+**Groceries**
+- One shared list. Tick things off as you buy them, then split the cost.
+
+**Rent**
+- Set the monthly total and due day, split equally or by different amounts, and tick your share when you've paid. Remind anyone who's late.
+- Shared costs like the internet bill work out who owes whom, in as few payments as possible.
+- Roomies only keeps track. It never moves money.
+
+**Profile**
+- Your display name, the home's invite code, your roommates, signing out, leaving, and deleting your account.
 
 ## Run it
+
+You need [Node.js](https://nodejs.org) 22 or newer.
 
 ```bash
 npm install
 npm run dev      # opens http://localhost:5173
-npm run phone    # same, but phones on your Wi-Fi can open the "Network" address it prints
 ```
 
-## Phone app (Expo Go)
-
-The `mobile` folder is the phone version, built with Expo. Install Expo Go on your phone, connect it to the same Wi-Fi as your computer, then:
+For the phone app, install Expo Go on your phone, connect it to the same Wi-Fi as your computer, then:
 
 ```bash
 cd mobile
@@ -20,54 +58,95 @@ npm install
 npx expo start   # scan the QR code: Camera app on iPhone, Expo Go on Android
 ```
 
-It has the same chores and notes features as the website and shares its rules (`src/lib`, `src/data`). It saves its own copy of the data on the phone.
+Until accounts are connected, both save to that one device and start with sample roommates, so you can try everything.
 
-## What's built
+## Turn on accounts and sharing
 
-The whole app looks like a fridge door, with everything held up by magnets, with a small sticky note menu that stays at the top and shows how many things are waiting for you. The profile icon at the top right switches which roommate you are, so you can try it from each person's view.
+Signing in and sharing a home use [Firebase](https://console.firebase.google.com), which has a free plan. It takes about 10 minutes:
 
-**Chores** (the page the app opens on)
-- The page opens on a simple to-do list. The calendar and totals have their own views, and you click a chore to edit or delete it.
-- Add a chore, assign it to a roommate or leave it for anyone, and optionally give it a due date and a repeat (daily, weekly, every 2 weeks, monthly).
-- Or let roommates take turns: choose who's in and the order, and each repeat goes to the next person. Turns follow the calendar, so a missed or swapped turn doesn't shift everyone else's.
-- The ✓ button marks a chore done and credits whoever is picked in the profile icon, even if the chore was assigned to someone else. Done chores stay at the top of the list, greyed out, for the rest of the day; tap ✓ again to undo. After that, repeating chores show their next date and one-time chores leave the list.
-- The calendar shows finished chores (solid) and scheduled ones (dashed). Pick a day for details, or to undo a chore logged by mistake.
-- "Who did what" counts chores per roommate, for this month or all time. Deleting a chore keeps its history.
+1. Create a project.
+2. **Authentication → Sign-in method:** turn on **Google** and **Email/Password**.
+3. **Authentication → Settings → Authorized domains:** add `localhost` and `ashleykimm.github.io`.
+4. **Firestore Database:** create one in **production mode**, then paste [firestore.rules](firestore.rules) into its **Rules** tab and publish. Don't skip this: the rules are what keep other people out.
+5. **Project settings → Your apps:** add a **Web app** and copy its config into [src/data/firebase.js](src/data/firebase.js). The config is safe to publish. A service account key is not, so never add one.
 
-**Notes**
-- In the "Free" layout (the default) notes are loosely scattered. Choose "Aligned" for a neat grid.
-- Drag a note anywhere on the board and it stays there (on a phone, press and hold first; on a keyboard, use the arrow keys). "Reset positions" puts them all back. Dragging is off while notes are aligned or grouped by person, but their positions are remembered.
-- Notes mark themselves read after about 2 seconds on screen, or as soon as you click them. Once read, a note stays read. Unread notes have a small dot.
-- React to a roommate's note with one of six emoji. Pick the same one again to remove it.
-- Each note shows who wrote it and when, plus the icons of roommates who've read it. If they reacted, their emoji sits on their icon. Hover over an icon for the name.
-- "+ Add" opens a blank sticky note: write up to 180 characters, and add it (Ctrl/⌘ + Enter also posts).
-- "Filter" opens the options: filter by unread and by who wrote the note, and arrange notes newest first, oldest first, or grouped by person. Take down your own notes with the × in the corner.
+Then sign in, start a home, and send your roommates the invite code from your profile.
+
+Google's sign-in window can't open inside Expo Go, so the phone app signs in with email and password. If you joined with Google, set a password in your profile on the website and use it on your phone.
+
+## Security
+
+- **You only see your own home.** The database checks every read and write against [firestore.rules](firestore.rules). The app itself is never trusted.
+- **Invite codes** are random, can't be listed, and can be replaced at any time. Removing a roommate changes the code too.
+- **Roommates are equals:** anyone in a home can edit its lists or remove someone, so only invite people you trust.
+- **You can delete your account** from your profile. See the [privacy policy](PRIVACY.md).
+- **The website** only runs its own code and only talks to Google and Firebase (a content security policy).
+
+## Tests
+
+```bash
+npm test                # dates, turns, money, reminders and damaged data
+npm run test:security   # break-in attempts and syncing, against a local copy of Firebase (needs Java 25)
+npm run lint
+```
+
+The security tests act as a stranger, a signed-out visitor, a roommate and an ex-roommate, and try to read, change or take over a home. The syncing tests cover two people editing at once, lists that are too big, and joining twice.
+
+## How it evolved
+
+**1. A cork board.** The first version was a notes board: pastel sticky notes, pushpins, handwriting, and roommates shown as emoji. Chores came next, on their own tab.
+
+![Pastel notes pinned to a framed cork board](docs/screenshots/history/1-cork-board.png)
+
+**2. The whole page as the board.** The board filled the screen, and the menu became sticky notes too. Notes could be dragged anywhere.
+
+![Full-screen cork board with four large sticky notes as the menu](docs/screenshots/history/2-full-board.png)
+
+**3. Chores first, with less on screen.** The cork texture was too much, so it went. Chores became the main page, and everything else moved out of the way.
+
+![Plain tan board with one white chore list](docs/screenshots/history/3-minimal.png)
+
+**4. A fridge door.** Same idea, new home: notes held up by magnets, with the menu on the freezer door. The phone app started here.
+
+![Pale fridge door with colourful notes](docs/screenshots/history/4-fridge.png)
+
+**5. Modern.** Still too colourful. The pastels and handwriting were replaced by greys, near-black and a single pale paper tone.
+
+![Neutral grey page with a simple chore list](docs/screenshots/history/5-modern.png)
+
+**6. A shared home (now).** Accounts, profiles, reminders, groceries and rent. The "Who did what" totals were removed: a scoreboard wasn't the point.
 
 ## Where things live
 
 ```
-src/
-  App.jsx                 saved data, page switching and the profile icon
-  components/Menu         the sticky note menu
-  components/Board        board page: filters, layout, posting, read state
-  components/StickyNote   one note, with read-by icons
-  components/ReactButton  emoji reaction picker
-  components/NewNote      the "write a note" pop-up
-  components/Chores       chores page: to-do list, marking done, undo
-  components/ChoreForm    the add/edit chore pop-up
-  components/ChoreCalendar  month view and day details
-  components/ChoreTotals  who-did-what table
-  lib/id.js               makes ids for new notes and chores
-  lib/notes.js            who still has to read a note
-  lib/chores.js           chore dates, repeats, logging and totals
-  hooks/useDrag           dragging notes with mouse, touch or arrow keys
-  hooks/useSlidingList    slides chores to their new spot when the order changes
-  hooks/useSeen           spots when a note has been on screen long enough to read
-  hooks/useLocalStorage   saves data in the browser
-  data/seed.js            roommates, sample notes, chores and chore history
+src/                      the website
+  App.jsx                 page switching, the menu bar and which screen to show
+  components/             one file for each page and pop-up
+  hooks/useHome           who lives here, who you are, and the shared lists
+  hooks/                  dragging, reading, sliding, reminding, saving
+  lib/                    the rules both apps share: chores, money, reminders, syncing
+  data/                   sample data and the Firebase config
+mobile/                   the phone app (Expo)
+  src/app/                one file for each page
+  src/components/         pop-ups and shared pieces
+  src/lib/store.js        the phone's version of useHome
+firestore.rules           who can read and change what
+firebase.json             settings for Firebase, including security headers for its hosting
+tests/                    the tests above
 ```
 
-## Next steps
+## Update the live website
 
-- **Backend:** notes and chores are saved in your browser's localStorage, so each person only sees their own copy. A real shared board needs a backend (for example FastAPI + Postgres, or Supabase) with accounts and one "home" per group of roommates.
-- **Groceries, Rent:** they aren't in the menu until they're built.
+The live copy is the built site, kept in the `roomies` folder of [ashleykimm.github.io](https://github.com/AshleyKimm/ashleykimm.github.io). Run `npm run build`, then replace that folder with what's in `dist`.
+
+## Before the app stores
+
+What's left needs accounts that only the owner can create:
+
+- [ ] Connect Firebase (above)
+- [ ] Try the phone app on a real iPhone and Android phone
+- [ ] Join the [Apple Developer Program](https://developer.apple.com/programs/) and [Google Play Console](https://play.google.com/console), which both charge a fee
+- [ ] Build and submit with [EAS](https://docs.expo.dev/deploy/build-project/): `npx eas-cli@latest build`, then `npx eas-cli@latest submit`
+- [ ] Fill in the store pages: screenshots, description, privacy answers and a support contact
+
+Not built yet: notifications while the app is closed. They need a store build and a small server.

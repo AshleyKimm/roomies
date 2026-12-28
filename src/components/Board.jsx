@@ -2,11 +2,12 @@ import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import StickyNote from './StickyNote'
 import NewNote from './NewNote'
 import { useLocalStorage } from '../hooks/useLocalStorage'
-import { ROOMMATES } from '../data/seed'
+import { useHome } from '../hooks/useHome'
 import { isUnread } from '../lib/notes'
 import { newId } from '../lib/id'
 
-export default function Board({ me, notes, setNotes }) {
+export default function Board() {
+  const { me, people, notes, setNotes } = useHome()
   const [arrange, setArrange] = useLocalStorage('roomies.arrange', 'newest') // newest | oldest | person
   const [layout, setLayout] = useLocalStorage('roomies.layout', 'free') // free | aligned
   const [filter, setFilter] = useState('all')
@@ -33,7 +34,7 @@ export default function Board({ me, notes, setNotes }) {
     .filter((n) => filter === 'all' || isUnread(n, me) || justRead.includes(`${me}:${n.id}`))
     .sort((a, b) => (new Date(b.createdAt) - new Date(a.createdAt)) * (arrange === 'oldest' ? -1 : 1))
   const groups = arrange === 'person'
-    ? ROOMMATES.map((r) => ({ person: r, notes: shown.filter((n) => n.from === r.id) })).filter((g) => g.notes.length)
+    ? people.map((r) => ({ person: r, notes: shown.filter((n) => n.from === r.id) })).filter((g) => g.notes.length)
     : [{ person: null, notes: shown }]
 
   // Notes can be dragged anywhere, except where the layout decides: aligned or grouped by person.
@@ -112,7 +113,7 @@ export default function Board({ me, notes, setNotes }) {
               From
               <select value={from} onChange={(e) => setFrom(e.target.value)}>
                 <option value="all">Everyone</option>
-                {ROOMMATES.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                {people.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
               </select>
             </label>
             <label>
