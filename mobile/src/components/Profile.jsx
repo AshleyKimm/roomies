@@ -75,8 +75,7 @@ export default function Profile({ onClose }) {
           {user && <Link title="Leave home" onPress={() => setAsking({ text: people.length > 1 ? 'Leave this home? You’ll need a new invite to come back.' : 'You’re the last one here, so leaving deletes this home and everything in it.', button: 'Leave', run: leave })} />}
           {user && <Link title="Delete account" onPress={() => setAsking({ text: 'Delete your account? This can’t be undone.', button: 'Delete', needsPassword: true, run: deleteAccount })} />}
           <Link title="Privacy" onPress={() => Linking.openURL(PRIVACY_URL)} />
-          <View style={{ flexGrow: 1 }} />
-          <Button title="Done" onPress={onClose} />
+          <View style={{ flexGrow: 1, alignItems: 'flex-end' }}><Button title="Done" onPress={onClose} /></View>
         </Row>
       )}
     </Popup>

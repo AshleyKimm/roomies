@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
 import { useStore } from '../lib/store'
 import { C, F, SHADOW } from '../lib/theme'
-import { Magnet, Row, T } from './ui'
+import { Row, T } from './ui'
 
 const REACTIONS = { '❤️': 'love', '👍': 'thumbs up', '😂': 'funny', '😮': 'wow', '😢': 'sad', '🙏': 'thank you' }
 
@@ -64,7 +64,6 @@ export default function StickyNote({ note, me, free, draggable, layer, board, on
         style={[{ width, zIndex: drag ? 1000 : layer }, place, { transform: [{ translateX: drag?.x ?? 0 }, { translateY: drag?.y ?? 0 }, { scale: drag ? 1.04 : 1 }] }]}>
         <GestureDetector gesture={pan}>
           <View style={s.note}>
-            <Magnet />
             {unread && <View style={s.dot} accessibilityLabel="New" />}
             <Pressable onPress={() => unread && onRead([note.id])} style={{ flexGrow: 1, justifyContent: 'center' }}>
               <Text style={s.text}>{note.text}</Text>
@@ -101,7 +100,7 @@ export default function StickyNote({ note, me, free, draggable, layer, board, on
 }
 
 const s = StyleSheet.create({
-  note: { minHeight: 118, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 8, borderRadius: 3, borderBottomRightRadius: 12, backgroundColor: C.note, boxShadow: SHADOW },
+  note: { minHeight: 118, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8, borderRadius: 18, backgroundColor: C.note, boxShadow: SHADOW },
   dot: { position: 'absolute', top: 10, right: 11, width: 9, height: 9, borderRadius: 5, backgroundColor: C.ink },
   text: { fontFamily: F.body, fontSize: 16, lineHeight: 23, color: C.ink },
   foot: { minHeight: 38, gap: 8 },

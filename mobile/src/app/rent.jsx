@@ -5,7 +5,7 @@ import { newId } from '../../../src/lib/id'
 import { firstMonth, markPaid, markUnpaid, money, monthOf, removeCost, rentDue, rentRows, saveCost, sharesAddUp, shiftMonth, whoOwesWhom } from '../../../src/lib/money'
 import CostForm from '../components/CostForm'
 import RentForm from '../components/RentForm'
-import { Button, Check, Link, Notice, Row, Sheet, T, Tabs, Title, Who } from '../components/ui'
+import { Button, Check, Group, Link, Notice, Row, Sheet, T, Tabs, Title, Who } from '../components/ui'
 import { useStore } from '../lib/store'
 import { C } from '../lib/theme'
 import { useRemind } from '../lib/useRemind'
@@ -67,7 +67,7 @@ export default function Rent() {
         {view === 'rent' && !rent.total && <T color={C.soft} style={{ paddingVertical: 12 }}>Add the monthly total to see everyone’s share.</T>}
         {view === 'rent' && rent.total > 0 && (
           <>
-            <Row style={{ marginTop: 8 }}>
+            <Row style={{ marginTop: 18 }}>
               <View style={{ flex: 1 }}>
                 <T font="heavy" size={17}>{fromISO(`${month}-01`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</T>
                 <T size={14} color={C.soft}>Due {shortDate(due)}</T>
@@ -76,52 +76,58 @@ export default function Rent() {
               <Arrow title="›" label="Next month" disabled={month > monthOf(today)} onPress={() => setMonth(shiftMonth(month, 1))} />
             </Row>
             {!sharesAddUp(rent, people.map((p) => p.id)) && <T size={15} color={C.soft} style={{ paddingTop: 10 }}>The shares don’t add up to the rent any more. Choose Edit to fix them.</T>}
-            {rows.map((row, i) => {
-              const target = { to: row.id, kind: 'rent', ref: month, due }
-              const late = !row.paidOn && row.amount > 0 && due < today
-              return (
-                <Row key={row.id} style={[s.item, i > 0 && s.divider]}>
-                  <Who person={byId[row.id]} />
-                  <View style={{ flex: 1 }}>
-                    <T font="heavy">{name(row.id)}</T>
-                    <T size={14} font={late ? 'heavy' : 'body'} color={late ? C.alert : C.soft}>{row.paidOn ? `Paid ${shortDate(row.paidOn)} ✓` : row.amount ? late ? dueLabel(due, today) : 'Not paid yet' : 'Nothing to pay'}</T>
-                  </View>
-                  {row.id !== me && !row.paidOn && row.amount > 0 && due <= today && <Link title={reminded(target) ? 'Reminded' : 'Remind'} disabled={reminded(target)} onPress={() => remind(target, `rent of ${money(row.amount)}`)} />}
-                  <T font="bold">{money(row.amount)}</T>
-                  {row.id === me && row.amount > 0 && <Check look={row.paidOn ? 'on' : 'todo'} label="I paid my rent" onPress={() => toggle(row)} />}
-                </Row>
-              )
-            })}
+            <Group>
+              {rows.map((row, i) => {
+                const target = { to: row.id, kind: 'rent', ref: month, due }
+                const late = !row.paidOn && row.amount > 0 && due < today
+                return (
+                  <Row key={row.id} style={[s.item, i > 0 && s.divider]}>
+                    <Who person={byId[row.id]} />
+                    <View style={{ flex: 1 }}>
+                      <T font="heavy">{name(row.id)}</T>
+                      <T size={14} font={late ? 'heavy' : 'body'} color={late ? C.alert : C.soft}>{row.paidOn ? `Paid ${shortDate(row.paidOn)} ✓` : row.amount ? late ? dueLabel(due, today) : 'Not paid yet' : 'Nothing to pay'}</T>
+                    </View>
+                    {row.id !== me && !row.paidOn && row.amount > 0 && due <= today && <Link pill title={reminded(target) ? 'Reminded' : 'Remind'} disabled={reminded(target)} onPress={() => remind(target, `rent of ${money(row.amount)}`)} />}
+                    <T font="bold">{money(row.amount)}</T>
+                    {row.id === me && row.amount > 0 && <Check look={row.paidOn ? 'on' : 'todo'} label="I paid my rent" onPress={() => toggle(row)} />}
+                  </Row>
+                )
+              })}
+            </Group>
           </>
         )}
 
         {view === 'costs' && (
           <>
             {payments.length === 0 && <T color={C.soft} style={{ paddingVertical: 12 }}>Everyone’s even.</T>}
-            {payments.map((p, i) => (
-              <Row key={`${p.from}-${p.to}`} style={[s.item, i > 0 && s.divider]}>
-                <T style={{ flex: 1 }}>{name(p.from)} {p.from === me ? 'owe' : 'owes'} {p.to === me ? 'you' : name(p.to)} <T font="heavy">{money(p.amount)}</T></T>
-                {(p.from === me || p.to === me) && <Button quiet title="Paid back" onPress={() => payBack(p)} />}
-              </Row>
-            ))}
-            {rent.costs.length > 0 && <T font="heavy" size={17} style={{ marginTop: 16 }}>History</T>}
-            {[...rent.costs].sort((a, b) => b.date.localeCompare(a.date)).map((c, i) => (c.settle ? (
-              <Row key={c.id} style={[s.item, i > 0 && s.divider]}>
-                <T size={14} color={C.soft} style={{ flex: 1 }}>{name(c.paidBy)} paid {c.split[0] === me ? 'you' : name(c.split[0])} back · {shortDate(c.date)}</T>
-                <T size={14} color={C.soft}>{money(c.amount)}</T>
-                <Pressable hitSlop={10} accessibilityRole="button" accessibilityLabel="Remove this payment" onPress={() => deleteCost(c)}><T size={18} color={C.soft}>×</T></Pressable>
-              </Row>
-            ) : (
-              <Pressable key={c.id} accessibilityRole="button" accessibilityHint="Opens the cost to edit it" onPress={() => setEditing(c)}>
-                <Row style={[s.item, i > 0 && s.divider]}>
-                  <View style={{ flex: 1 }}>
-                    <T font="heavy">{c.title}</T>
-                    <T size={14} color={C.soft}>{name(c.paidBy)} paid · {shortDate(c.date)}</T>
-                  </View>
-                  <T font="bold">{money(c.amount)}</T>
+            {payments.length > 0 && <Group>
+              {payments.map((p, i) => (
+                <Row key={`${p.from}-${p.to}`} style={[s.item, i > 0 && s.divider]}>
+                  <T style={{ flex: 1 }}>{name(p.from)} {p.from === me ? 'owe' : 'owes'} {p.to === me ? 'you' : name(p.to)} <T font="heavy">{money(p.amount)}</T></T>
+                  {(p.from === me || p.to === me) && <Button quiet title="Paid back" onPress={() => payBack(p)} />}
                 </Row>
-              </Pressable>
-            )))}
+              ))}
+            </Group>}
+            {rent.costs.length > 0 && <T font="heavy" size={17} style={{ marginTop: 24 }}>History</T>}
+            {rent.costs.length > 0 && <Group>
+              {[...rent.costs].sort((a, b) => b.date.localeCompare(a.date)).map((c, i) => (c.settle ? (
+                <Row key={c.id} style={[s.item, i > 0 && s.divider]}>
+                  <T size={14} color={C.soft} style={{ flex: 1 }}>{name(c.paidBy)} paid {c.split[0] === me ? 'you' : name(c.split[0])} back · {shortDate(c.date)}</T>
+                  <T size={14} color={C.soft}>{money(c.amount)}</T>
+                  <Pressable hitSlop={10} accessibilityRole="button" accessibilityLabel="Remove this payment" onPress={() => deleteCost(c)}><T size={18} color={C.soft}>×</T></Pressable>
+                </Row>
+              ) : (
+                <Pressable key={c.id} accessibilityRole="button" accessibilityHint="Opens the cost to edit it" onPress={() => setEditing(c)}>
+                  <Row style={[s.item, i > 0 && s.divider]}>
+                    <View style={{ flex: 1 }}>
+                      <T font="heavy">{c.title}</T>
+                      <T size={14} color={C.soft}>{name(c.paidBy)} paid · {shortDate(c.date)}</T>
+                    </View>
+                    <T font="bold">{money(c.amount)}</T>
+                  </Row>
+                </Pressable>
+              )))}
+            </Group>}
           </>
         )}
       </Sheet>
@@ -133,7 +139,7 @@ export default function Rent() {
 }
 
 const s = StyleSheet.create({
-  arrow: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: C.field },
+  arrow: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: C.fill },
   item: { minHeight: 64, paddingVertical: 11 },
   divider: { borderTopWidth: 1, borderColor: C.line },
 })

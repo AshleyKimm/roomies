@@ -5,7 +5,7 @@ import { monthDays, monthOf } from '../lib/calendar'
 import { useStore } from '../lib/store'
 import { C } from '../lib/theme'
 import MonthGrid from './MonthGrid'
-import { Link, Row, T } from './ui'
+import { Group, Link, Row, T } from './ui'
 
 const MAX_DOTS = 3
 
@@ -26,24 +26,28 @@ export default function ChoreCalendar({ data, today, onUndo }) {
   }
 
   return (
-    <View style={{ gap: 12, paddingTop: 8 }}>
-      <MonthGrid month={month} onMonth={goTo} selected={selected} onSelect={setSelected} today={today}
-        renderDay={(d) => (
-          <View style={{ alignItems: 'center' }}>
-            <View style={{ flexDirection: 'row', gap: 3, paddingVertical: 4 }}>
-              {items[d].slice(0, MAX_DOTS).map((i) => <View key={i.key} style={{ width: 6, height: 6, borderRadius: 3, borderWidth: 1, borderColor: i.done ? C.ink : C.faint, backgroundColor: i.done ? C.ink : 'transparent' }} />)}
+    <>
+      <Group style={{ padding: 14 }}>
+        <MonthGrid month={month} onMonth={goTo} selected={selected} onSelect={setSelected} today={today}
+          renderDay={(d) => (
+            <View style={{ alignItems: 'center' }}>
+              <View style={{ flexDirection: 'row', gap: 3, paddingVertical: 4 }}>
+                {items[d].slice(0, MAX_DOTS).map((i) => <View key={i.key} style={{ width: 6, height: 6, borderRadius: 3, borderWidth: 1, borderColor: i.done ? C.ink : C.faint, backgroundColor: i.done ? C.ink : 'transparent' }} />)}
+              </View>
+              {items[d].length > MAX_DOTS && <T size={10} color={C.soft}>+{items[d].length - MAX_DOTS}</T>}
             </View>
-            {items[d].length > MAX_DOTS && <T size={10} color={C.soft}>+{items[d].length - MAX_DOTS}</T>}
-          </View>
-        )} />
-      <T font="heavy">{fromISO(selected).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</T>
-      {picked.length === 0 && <T color={C.soft}>No chores on this day.</T>}
-      {picked.map((i) => (
-        <Row key={i.key}>
-          <T style={{ flex: 1 }}>{i.title} <T size={14} color={C.soft}>· {i.who?.name ?? 'Anyone'}{i.done ? ' ✓' : ''}</T></T>
-          {i.done && <Link title="Undo" accessibilityLabel={`Undo ${i.title}`} onPress={() => onUndo(i.key)} />}
-        </Row>
-      ))}
-    </View>
+          )} />
+      </Group>
+      <Group style={{ padding: 18, gap: 12 }}>
+        <T font="heavy">{fromISO(selected).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</T>
+        {picked.length === 0 && <T color={C.soft}>No chores on this day.</T>}
+        {picked.map((i) => (
+          <Row key={i.key}>
+            <T style={{ flex: 1 }}>{i.title} <T size={14} color={C.soft}>· {i.who?.name ?? 'Anyone'}{i.done ? ' ✓' : ''}</T></T>
+            {i.done && <Link title="Undo" accessibilityLabel={`Undo ${i.title}`} onPress={() => onUndo(i.key)} />}
+          </Row>
+        ))}
+      </Group>
+    </>
   )
 }

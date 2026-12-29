@@ -101,7 +101,7 @@ export default function Notes() {
       <ScrollView scrollEnabled={!dragging} contentContainerStyle={s.page} scrollEventThrottle={100} onScroll={(e) => setScrollY(e.nativeEvent.contentOffset.y)}>
         <Row style={{ marginBottom: 6 }}>
           <View style={{ flex: 1 }}>
-            <T font="heavy" size={26} accessibilityRole="header">Notes</T>
+            <T font="title" size={34} accessibilityRole="header" style={{ letterSpacing: -1 }}>Notes</T>
             <T size={15} color={C.soft}>{unread ? `${unread} new for you` : 'You’re all caught up'}</T>
           </View>
           <Link title={filtered ? 'Filter (on)' : 'Filter'} onPress={() => setShowOptions(!showOptions)} />
@@ -141,7 +141,7 @@ export default function Notes() {
 }
 
 const s = StyleSheet.create({
-  page: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingHorizontal: 22, paddingTop: 16, paddingBottom: 90 },
-  options: { gap: 9, padding: 14, borderRadius: 12, backgroundColor: C.card },
+  page: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 90 },
+  options: { gap: 9, padding: 16, borderRadius: 20, backgroundColor: C.card },
   board: { gap: 26, paddingTop: 18 },
 })

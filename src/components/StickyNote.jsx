@@ -64,7 +64,6 @@ export default function StickyNote({ note, me, draggable, layer, paused, onMarkR
         style={style}
         {...dragHandlers}
       >
-        <span className="pin" aria-hidden="true" />
         {!read && <span className="new-dot" aria-label="Unread" />}
 
         <button

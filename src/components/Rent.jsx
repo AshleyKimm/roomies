@@ -52,8 +52,7 @@ export default function Rent({ today }) {
 
   return (
     <>
-      <section className="panel chore-sheet" aria-label="Rent">
-        <span className="pin" aria-hidden="true" />
+      <section className="chore-sheet" aria-label="Rent">
         <div className="board-bar">
           <div>
             <h2>Rent</h2>

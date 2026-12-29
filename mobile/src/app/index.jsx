@@ -5,7 +5,7 @@ import { assigneeOn, completeChore, dueLabel, dueNow, removeChore, saveChore, to
 import { newId } from '../../../src/lib/id'
 import ChoreCalendar from '../components/ChoreCalendar'
 import ChoreForm from '../components/ChoreForm'
-import { Button, Check, Link, Notice, Sheet, T, Tabs, Title, Who } from '../components/ui'
+import { Button, Check, Group, Link, Notice, Sheet, T, Tabs, Title, Who } from '../components/ui'
 import { useStore } from '../lib/store'
 import { C } from '../lib/theme'
 import { useRemind } from '../lib/useRemind'
@@ -64,20 +64,22 @@ export default function Chores() {
         </Title>
         <Tabs tabs={VIEWS} value={view} onPick={setView} />
 
-        {view === 'todo' && rows.length === 0 && <T color={C.soft} style={{ paddingVertical: 16 }}>No chores yet. Add the first one!</T>}
-        {view === 'todo' && rows.map((r, i) => (
-          <Animated.View key={r.key} layout={LinearTransition.duration(450)} style={[s.chore, i > 0 && s.divider, r.entry && s.doneRow]}>
-            <Pressable style={s.open} disabled={!r.chore} accessibilityRole="button" accessibilityHint="Opens the chore to edit it" onPress={() => setEditing(r.chore)}>
-              <Who person={r.who} faded={Boolean(r.entry)} />
-              <View style={{ flex: 1 }}>
-                <T font={r.entry ? 'bold' : 'heavy'} color={r.entry ? C.soft : C.ink} style={r.entry && { textDecorationLine: 'line-through' }}>{r.title}</T>
-                <T size={14} color={r.entry ? C.soft : C.soft}>{r.note}<T size={14} font={r.late ? 'heavy' : 'body'} color={r.late ? C.alert : C.soft}>{r.due}</T></T>
-              </View>
-            </Pressable>
-            {r.remind && <Link title={reminded(r.remind) ? 'Reminded' : 'Remind'} accessibilityLabel={`${reminded(r.remind) ? 'Reminded' : 'Remind'} ${r.who.name}: ${r.title}`} disabled={reminded(r.remind)} onPress={() => remind(r.remind, r.title)} />}
-            <Check look={r.entry ? 'done' : 'todo'} label={r.entry ? `Undo ${r.title}` : `I did it: ${r.title}`} onPress={() => (r.entry ? undoDone(r.entry.id) : markDone(r.chore))} />
-          </Animated.View>
-        ))}
+        {view === 'todo' && <Group>
+          {rows.length === 0 && <T color={C.soft} style={{ paddingVertical: 18 }}>No chores yet. Add the first one!</T>}
+          {rows.map((r, i) => (
+            <Animated.View key={r.key} layout={LinearTransition.duration(450)} style={[s.chore, i > 0 && s.divider, r.entry && s.doneRow]}>
+              <Pressable style={s.open} disabled={!r.chore} accessibilityRole="button" accessibilityHint="Opens the chore to edit it" onPress={() => setEditing(r.chore)}>
+                <Who person={r.who} faded={Boolean(r.entry)} />
+                <View style={{ flex: 1 }}>
+                  <T font={r.entry ? 'bold' : 'heavy'} color={r.entry ? C.soft : C.ink} style={r.entry && { textDecorationLine: 'line-through' }}>{r.title}</T>
+                  <T size={14} color={r.entry ? C.soft : C.soft}>{r.note}<T size={14} font={r.late ? 'heavy' : 'body'} color={r.late ? C.alert : C.soft}>{r.due}</T></T>
+                </View>
+              </Pressable>
+              {r.remind && <Link pill title={reminded(r.remind) ? 'Reminded' : 'Remind'} accessibilityLabel={`${reminded(r.remind) ? 'Reminded' : 'Remind'} ${r.who.name}: ${r.title}`} disabled={reminded(r.remind)} onPress={() => remind(r.remind, r.title)} />}
+              <Check look={r.entry ? 'done' : 'todo'} label={r.entry ? `Undo ${r.title}` : `I did it: ${r.title}`} onPress={() => (r.entry ? undoDone(r.entry.id) : markDone(r.chore))} />
+            </Animated.View>
+          ))}
+        </Group>}
         {view === 'calendar' && <ChoreCalendar data={data} today={today} onUndo={undoDone} />}
       </Sheet>
 

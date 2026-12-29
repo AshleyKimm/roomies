@@ -41,8 +41,7 @@ export default function Groceries({ today }) {
 
   return (
     <>
-      <section className="panel chore-sheet" aria-label="Groceries">
-        <span className="pin" aria-hidden="true" />
+      <section className="chore-sheet" aria-label="Groceries">
         <h2>Groceries</h2>
         <p className="sub">{toBuy.length ? <><strong>{toBuy.length}</strong> to buy</> : 'Nothing to buy'}</p>
         <form className="quick-add" onSubmit={add}>

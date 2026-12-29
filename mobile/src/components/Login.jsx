@@ -37,8 +37,8 @@ export default function Login() {
     <Welcome title="Roomies." note="Chores, notes, groceries and rent, all in one place." message={message}>
       {cloud ? (
         <>
-          <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address" />
-          <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete={joining ? 'new-password' : 'current-password'} />
+          <Field white label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address" />
+          <Field white label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete={joining ? 'new-password' : 'current-password'} />
           <Button title={joining ? 'Create account' : 'Sign in'} disabled={busy || !email.trim() || !password || tooShort} onPress={() => run(() => (joining ? cloud.signUp(email, password) : cloud.signIn(email, password)))} />
           <Row style={{ justifyContent: 'space-between' }}>
             <Link title={joining ? 'I have an account' : 'Create an account'} onPress={() => { setJoining(!joining); setMessage(null) }} />
@@ -47,7 +47,7 @@ export default function Login() {
           {joining && <T size={14} color={C.soft}>Use at least 8 characters for your password.</T>}
           {!joining && <T size={14} color={C.soft}>Use Google on the website? Set a password in your profile there, then sign in here with the same email.</T>}
           <View style={{ gap: 8, marginTop: 6, paddingTop: 18, borderTopWidth: 1, borderColor: C.line }}>
-            <Button quiet onPage title="Open the demo account" onPress={startOnDevice} />
+            <Button quiet title="Open the demo account" onPress={startOnDevice} />
             <T size={14} color={C.soft} style={{ textAlign: 'center' }}>Sample roommates and data. No sign-in needed.</T>
           </View>
         </>

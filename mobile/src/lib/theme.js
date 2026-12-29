@@ -1,19 +1,18 @@
 // White, soft greys and near-black, with one pale paper tone for sticky notes.
 export const C = {
-  door: '#f4f4f5',
-  freezer: '#fafafa',
-  line: '#e4e4e7',
-  handle: '#d4d4d8',
+  door: '#f5f5f7',
+  line: '#e5e5ea',
+  ring: '#c7c7cc',
+  fill: 'rgba(118, 118, 128, 0.14)',
   card: '#ffffff',
   note: '#fbf7e6',
-  field: '#f4f4f5',
-  ink: '#18181b',
-  soft: '#62626b',
-  faint: '#a1a1aa',
-  magnet: '#3f3f46',
-  alert: '#b42318',
+  field: '#f5f5f7',
+  ink: '#1c1c1e',
+  soft: '#636366',
+  faint: '#8e8e93',
+  alert: '#c4281c',
 }
 
-export const F = { body: 'Inter_400Regular', bold: 'Inter_500Medium', heavy: 'Inter_600SemiBold' }
+export const F = { body: 'Inter_400Regular', bold: 'Inter_500Medium', heavy: 'Inter_600SemiBold', title: 'Inter_700Bold' }
 
-export const SHADOW = '0px 6px 16px -8px rgba(24, 24, 27, 0.22)'
+export const SHADOW = '0px 8px 24px -12px rgba(0, 0, 0, 0.2)'

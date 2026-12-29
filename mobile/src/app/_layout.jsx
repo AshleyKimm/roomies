@@ -1,6 +1,7 @@
 import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular'
 import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium'
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold'
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold'
 import { useFonts } from 'expo-font'
 import { Slot } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
@@ -28,14 +29,12 @@ function Screen() {
   if (status === 'noHome') return <HomeSetup />
   return (
     <>
-      <SafeAreaView edges={['top', 'left', 'right']} style={s.freezer}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={s.top}>
         <Header />
       </SafeAreaView>
-      <View style={s.seam} />
-      <View style={s.door}>
+      <View style={s.page}>
         <Nudges />
         <Slot />
-        <View pointerEvents="none" style={s.handle} />
         <Notice notice={problem && { text: problem }} onClose={clearProblem} />
       </View>
     </>
@@ -43,7 +42,7 @@ function Screen() {
 }
 
 export default function Layout() {
-  const [loaded, failed] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold })
+  const [loaded, failed] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold })
   const [waited, setWaited] = useState(false)
   useEffect(() => {
     const timer = setTimeout(() => setWaited(true), LOADING_MS)
@@ -64,8 +63,6 @@ export default function Layout() {
 }
 
 const s = StyleSheet.create({
-  freezer: { backgroundColor: C.freezer },
-  seam: { height: 1, backgroundColor: C.handle },
-  door: { flex: 1, backgroundColor: C.door },
-  handle: { position: 'absolute', left: 6, top: 22, width: 4, height: 120, borderRadius: 2, backgroundColor: C.handle },
+  top: { backgroundColor: C.door },
+  page: { flex: 1, backgroundColor: C.door },
 })

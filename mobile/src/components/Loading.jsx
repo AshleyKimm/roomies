@@ -5,7 +5,7 @@ import { C, F } from '../lib/theme'
 export default function Loading({ plain }) {
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.door }}>
-      <Text style={{ fontSize: 40, letterSpacing: -1.2, color: C.ink, ...(plain ? { fontWeight: '600' } : { fontFamily: F.heavy }) }}>Roomies.</Text>
+      <Text style={{ fontSize: 44, letterSpacing: -1.6, color: C.ink, ...(plain ? { fontWeight: '700' } : { fontFamily: F.title }) }}>Roomies.</Text>
     </View>
   )
 }

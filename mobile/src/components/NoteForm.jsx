@@ -8,7 +8,7 @@ const MAX = 180
 export default function NoteForm({ onPost, onClose }) {
   const [text, setText] = useState('')
   return (
-    <Popup onClose={onClose} cardStyle={{ backgroundColor: C.note, borderRadius: 4 }}>
+    <Popup onClose={onClose} cardStyle={{ backgroundColor: C.note }}>
       <TextInput autoFocus multiline maxLength={MAX} value={text} onChangeText={setText} placeholder="Leave a note for your roomies…" placeholderTextColor={C.soft} accessibilityLabel="Your note"
         style={{ minHeight: 110, textAlignVertical: 'top', fontFamily: F.body, fontSize: 18, lineHeight: 26, color: C.ink }} />
       <Row>

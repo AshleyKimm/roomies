@@ -49,8 +49,7 @@ export default function Chores({ today }) {
 
   return (
     <>
-      <section className={`panel chore-sheet is-${view}`} aria-label="Chores">
-        <span className="pin" aria-hidden="true" />
+      <section className={`chore-sheet is-${view}`} aria-label="Chores">
         <div className="board-bar">
           <div>
             <h2>Chores</h2>

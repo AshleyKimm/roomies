@@ -41,10 +41,10 @@ export default function MonthGrid({ month, onMonth, selected, onSelect, today, m
 }
 
 const s = StyleSheet.create({
-  arrow: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: C.field },
+  arrow: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: C.fill },
   week: { gap: 3 },
   weekday: { flex: 1, textAlign: 'center' },
-  day: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: C.field },
+  day: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
   tall: { minHeight: 52, justifyContent: 'flex-start', paddingTop: 4 },
-  selected: { borderColor: C.ink, backgroundColor: C.card },
+  selected: { backgroundColor: C.line },
 })

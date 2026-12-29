@@ -20,7 +20,6 @@ export default function NewNote({ onPost, onClose }) {
   return (
     <dialog ref={dialog} className="new-note-dialog" onClose={onClose} onClick={(e) => e.target === dialog.current && onClose()}>
       <form className="note draft" onSubmit={submit}>
-        <span className="pin" aria-hidden="true" />
         <label htmlFor="note-text" className="sr-only">Your note</label>
         <textarea
           id="note-text"

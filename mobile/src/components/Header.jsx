@@ -16,7 +16,7 @@ const PAGES = [
   { path: '/rent', label: 'Rent' },
 ]
 
-// The freezer door: small sticky notes as the menu, and your profile.
+// The top bar: small sticky notes as the menu, and your profile.
 export default function Header() {
   const { me, people, byId, notes, chores, rent, today } = useStore()
   const [showProfile, setShowProfile] = useState(false)
@@ -46,8 +46,8 @@ export default function Header() {
 }
 
 const s = StyleSheet.create({
-  bar: { paddingHorizontal: 16, paddingVertical: 14, gap: 8 },
-  note: { flexGrow: 1, maxWidth: 110, height: 40, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', borderRadius: 2, borderBottomRightRadius: 10, backgroundColor: '#ededf0' },
+  bar: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
+  note: { flexGrow: 1, maxWidth: 110, height: 38, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: C.fill },
   current: { backgroundColor: C.note, boxShadow: SHADOW },
   count: { position: 'absolute', top: -8, right: -5, minWidth: 19, height: 19, paddingHorizontal: 5, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: C.ink },
 })

@@ -120,9 +120,11 @@ The security tests act as a stranger, a signed-out visitor, a roommate and an ex
 
 ![Neutral grey page with a simple chore list](docs/screenshots/history/5-modern.png)
 
-**6. A shared home.** Accounts, profiles, reminders, groceries and rent. The "Who did what" totals were removed: a scoreboard wasn't the point.
+**6. A shared home.** Accounts, profiles, reminders, groceries and rent. The "Who did what" totals were removed: a scoreboard wasn't the point. Sign-in went live, with a demo account so anyone can look around first.
 
-**7. Live (now).** Sign-in is switched on, and a demo account lets anyone look around first.
+![White card held by a magnet, with a chore list and Remind buttons](docs/screenshots/history/6-shared-home.png)
+
+**7. Simple and sleek (now).** The fridge handle and magnets went. Big titles, soft white groups, switches and sheets that slide up, like the apps already on your phone. The sticky-note menu and the paper notes stayed.
 
 ## Where things live
 

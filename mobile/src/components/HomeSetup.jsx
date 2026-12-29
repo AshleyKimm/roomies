@@ -26,8 +26,8 @@ export default function HomeSetup() {
   }
   return (
     <Welcome title="Welcome." message={message}>
-      <Field label="Your name" value={name} onChangeText={setName} maxLength={30} autoComplete="given-name" />
-      <Field label="Invite code" value={code} onChangeText={setCode} maxLength={14} autoCapitalize="characters" autoCorrect={false} placeholder="Empty starts a new home" />
+      <Field white label="Your name" value={name} onChangeText={setName} maxLength={30} autoComplete="given-name" />
+      <Field white label="Invite code" value={code} onChangeText={setCode} maxLength={14} autoCapitalize="characters" autoCorrect={false} placeholder="Empty starts a new home" />
       <Button title={code.trim() ? 'Join home' : 'Start a new home'} disabled={busy || !name.trim()} onPress={submit} />
       {deleting
         ? <Confirm text="Delete your account? This can’t be undone." button="Delete" needsPassword run={deleteAccount} onCancel={() => setDeleting(false)} onDone={() => {}} onError={setMessage} />

@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native'
 import { markSeen, openReminders } from '../../../src/lib/reminders'
 import { useStore } from '../lib/store'
-import { C, SHADOW } from '../lib/theme'
+import { C } from '../lib/theme'
 import { Row, T } from './ui'
 
 // Reminders your roommates sent you, one quiet line each, until you do the thing or dismiss it.
@@ -23,5 +23,5 @@ export default function Nudges() {
 
 const s = StyleSheet.create({
   list: { width: '100%', maxWidth: 600, alignSelf: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 14 },
-  nudge: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 3, borderBottomRightRadius: 10, backgroundColor: C.note, boxShadow: SHADOW },
+  nudge: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 16, backgroundColor: C.note },
 })
