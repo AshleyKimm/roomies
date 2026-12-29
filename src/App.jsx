@@ -18,7 +18,7 @@ import { owesRent } from './lib/money'
 import { isUnread } from './lib/notes'
 
 function Pages() {
-  const { me, people, byId, notes, chores, rent, problem, clearProblem } = useHome()
+  const { me, people, byId, notes, chores, rent, problem, clearProblem, places, homeId } = useHome()
   const [section, setSection] = useState('chores')
   const [showProfile, setShowProfile] = useState(false)
   const today = useToday()
@@ -43,7 +43,8 @@ function Pages() {
         </button>
       </header>
 
-      <main className={`page page-${section}`}>
+      <main key={homeId} className={`page page-${section}`}>
+        {places.length > 1 && <button className="where" onClick={() => setShowProfile(true)} title="Switch places">{places.find((p) => p.id === homeId)?.name}</button>}
         <Nudges />
         {section === 'chores' && <Chores today={today} />}
         {section === 'board' && <Board />}

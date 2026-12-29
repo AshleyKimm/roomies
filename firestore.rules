@@ -6,11 +6,12 @@ service cloud.firestore {
     function homePath(id) { return /databases/$(database)/documents/homes/$(id); }
     function invitePath(code) { return /databases/$(database)/documents/invites/$(code); }
 
-    // Which home you live in. Only you can see it.
+    // Which home is open, and your list of places. Only you can see it. Listing a home doesn't let you into it.
     match /users/{user} {
       allow get, delete: if signedIn() && uid() == user;
-      allow create, update: if signedIn() && uid() == user && request.resource.data.keys().hasOnly(['homeId'])
-        && (request.resource.data.homeId == null || (request.resource.data.homeId is string && request.resource.data.homeId.size() <= 40));
+      allow create, update: if signedIn() && uid() == user && request.resource.data.keys().hasOnly(['homeId', 'homes'])
+        && (request.resource.data.homeId == null || (request.resource.data.homeId is string && request.resource.data.homeId.size() <= 40))
+        && (!('homes' in request.resource.data) || (request.resource.data.homes is map && request.resource.data.homes.size() <= 30));
     }
 
     // An invite code only says which home it opens. You have to know the code: codes can't be listed.

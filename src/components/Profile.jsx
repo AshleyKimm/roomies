@@ -4,10 +4,11 @@ import { errorText } from '../lib/cloud'
 import { PRIVACY_URL } from '../data/links'
 import Confirm from './Confirm'
 import Dialog from './Dialog'
+import Places from './Places'
 import Who from './Who'
 
 export default function Profile({ onClose }) {
-  const { cloud, user, code, me, setMe, people, byId, rename, newCode, removeRoommate, leave, deleteAccount, signOut, resetDemo } = useHome()
+  const { cloud, user, code, me, setMe, people, byId, rename, newCode, removeRoommate, deleteAccount, signOut, resetDemo } = useHome()
   const [name, setName] = useState(byId[me].name)
   const [password, setPassword] = useState('')
   const [hasPassword, setHasPassword] = useState(user?.hasPassword)
@@ -49,6 +50,8 @@ export default function Profile({ onClose }) {
           <label>Display name<input required maxLength={30} value={name} onChange={(e) => setName(e.target.value)} /></label>
           <button className="btn" disabled={!name.trim() || name.trim() === byId[me].name}>Save</button>
         </form>
+
+        <Places onOpened={onClose} />
 
         {user ? (
           <>
@@ -99,7 +102,6 @@ export default function Profile({ onClose }) {
           <div className="draft-actions">
             <button className="link-btn" onClick={signOut}>{user ? 'Sign out' : 'Leave demo'}</button>
             {!user && <button className="link-btn" onClick={() => setAsking({ text: 'Reset the demo? Your changes go, and the sample data comes back.', button: 'Reset', run: async () => { await resetDemo(); onClose() } })}>Reset demo</button>}
-            {user && <button className="link-btn" onClick={() => setAsking({ text: people.length > 1 ? 'Leave this home? You’ll need a new invite to come back.' : 'You’re the last one here, so leaving deletes this home and everything in it.', button: 'Leave', run: leave })}>Leave home</button>}
             {user && <button className="link-btn" onClick={() => setAsking({ text: 'Delete your account? This can’t be undone.', button: 'Delete', needsPassword: hasPassword, run: deleteAccount })}>Delete account</button>}
             <button className="btn delete-chore-gap" onClick={onClose}>Done</button>
           </div>

@@ -1,9 +1,10 @@
 import { EMPTY_RENT } from './money.js'
+import { DEFAULT_NAME, MAX_PLACES, placeList, placeName } from './places.js'
 
 // Accounts and syncing, shared by the website and the phone app. Each app passes in its own copy of the
 // Firebase functions: `A` for sign-in and `F` for the database.
 //
-//   users/{uid}               { homeId }
+//   users/{uid}               { homeId, homes: { homeId: { name, added } } }   the open home, and all your places
 //   invites/{code}            { homeId }   what an invite code opens
 //   homes/{id}                { members: [uid], people: { uid: { name, photo, code } }, invite }
 //   homes/{id}/data/{key}     { value }   one document for each key in EMPTY
@@ -52,26 +53,33 @@ export function makeCloud({ auth, A, db, F, randomBytes }) {
   const homeRef = (id) => F.doc(db, 'homes', id)
   const inviteRef = (code) => F.doc(db, 'invites', code)
   const dataRef = (id, key) => F.doc(db, 'homes', id, 'data', key)
-  let session = null // the open home: { homeId, slots, show }
+  let session = null // the open home: { homeId, slots, show, pause }
+  let mine = { homeId: null, homes: {} } // your places, as last saved
 
   // Calls onState with { status: 'loading' | 'signedOut' | 'noHome' | 'ready', ... } whenever anything changes.
   function watch(onState, onError) {
     let stopUser = () => {}
     let stopHome = () => {}
+    let current // the home we're showing; undefined until we know
+    let again = () => {} // repeats the latest state, after the list of places changes
+    const say = (state) => {
+      again = () => onState({ ...state, places: placeList(mine.homes) })
+      again()
+    }
 
     function openHome(user, homeId) {
       const slots = Object.fromEntries(KEYS.map((key) => [key, { loaded: false, pending: 0, queue: Promise.resolve() }]))
       let home = null
       const show = () => {
         if (session?.slots !== slots || !home || !KEYS.every((key) => slots[key].loaded)) return
-        onState({ status: 'ready', user, homeId, home, data: Object.fromEntries(KEYS.map((key) => [key, slots[key].shown])) })
+        say({ status: 'ready', user, homeId, home, data: Object.fromEntries(KEYS.map((key) => [key, slots[key].shown])) })
       }
       session = { homeId, slots, show }
       const failed = (e) => {
         if (session?.slots !== slots) return
         stopHome()
         onError(e)
-        onState({ status: 'noHome', user })
+        say({ status: 'noHome', user })
       }
       // A missing document only counts once the server says so. Offline, we just haven't seen it yet.
       const listen = (ref, onValue) => F.onSnapshot(ref, { includeMetadataChanges: true }, (snap) => {
@@ -93,23 +101,33 @@ export function makeCloud({ auth, A, db, F, randomBytes }) {
         if (session?.slots === slots) session = null
         stopHome = () => {}
       }
+      // Stops listening, and gives back a way to start again.
+      session.pause = () => {
+        stopHome()
+        return () => current === homeId && !session && openHome(user, homeId)
+      }
     }
 
     const stopAuth = A.onAuthStateChanged(auth, (account) => {
       stopUser()
       stopHome()
+      mine = { homeId: null, homes: {} }
       if (!account) return onState({ status: 'signedOut' })
       const user = { uid: account.uid, email: account.email, name: account.displayName, photo: account.photoURL, hasPassword: account.providerData.some((p) => p.providerId === 'password') }
-      let current // the home we're showing; undefined until we know
+      current = undefined
       onState({ status: 'loading' })
       stopUser = F.onSnapshot(userRef(user.uid), { includeMetadataChanges: true }, (snap) => {
         if (snap.metadata.hasPendingWrites || (!snap.exists() && snap.metadata.fromCache)) return
         const homeId = snap.data()?.homeId ?? null
-        if (homeId === current) return
+        const homes = { ...snap.data()?.homes }
+        if (homeId) homes[homeId] ??= { name: DEFAULT_NAME, added: 0 } // from before there could be more than one
+        mine = { homeId, homes }
+        if (homeId === current) return again()
+        if (current) onState({ status: 'loading' })
         current = homeId
         stopHome()
         if (homeId) openHome(user, homeId)
-        else onState({ status: 'noHome', user })
+        else say({ status: 'noHome', user })
       }, onError)
     })
     return () => {
@@ -146,6 +164,34 @@ export function makeCloud({ auth, A, db, F, randomBytes }) {
 
   const entry = (user, name, code) => ({ name: name.trim(), photo: user.photo ?? null, code })
 
+  // Your list of places, written one by one so two devices don't undo each other.
+  const listed = () => Object.fromEntries(Object.entries(mine.homes).map(([id, v]) => [`homes.${id}`, v]))
+  function settleIn(batch, user, homeId, place) {
+    if (!mine.homes[homeId] && Object.keys(mine.homes).length >= MAX_PLACES) throw friendly('That’s a lot of places! Remove an old one first.')
+    const homes = { ...mine.homes }
+    homes[homeId] ??= { name: placeName(place, homes), added: Date.now() }
+    batch.set(userRef(user.uid), { homeId, homes }, { merge: true })
+  }
+  // The home as it is now, or null if you don't live there any more.
+  async function visit(homeId) {
+    try {
+      return (await F.getDoc(homeRef(homeId))).data() ?? null
+    } catch (e) {
+      if (e.code === 'permission-denied') return null
+      throw e
+    }
+  }
+
+  // Saves moving out. If the reply gets lost, Firebase sends it again and is refused because you've already gone,
+  // so being refused only matters if you still live there.
+  async function commitMove(batch, homeId) {
+    try {
+      await batch.commit()
+    } catch (e) {
+      if (e.code !== 'permission-denied' || await visit(homeId)) throw e
+    }
+  }
+
   // Adds a new invite code to a batch and switches the old one off.
   function swapCode(batch, homeId, home, changes) {
     const code = randomCode(CODE_LENGTH, randomBytes)
@@ -174,23 +220,24 @@ export function makeCloud({ auth, A, db, F, randomBytes }) {
     // Lets someone who joined with Google sign in on the phone app too.
     addPassword: (password) => A.linkWithCredential(auth.currentUser, A.EmailAuthProvider.credential(auth.currentUser.email, password)),
 
-    async createHome(user, name) {
+    // `place` is what you call it. Only you see that name.
+    async createHome(user, name, place) {
       const code = randomCode(CODE_LENGTH, randomBytes)
       const homeId = randomCode(HOME_ID_LENGTH, randomBytes)
       const batch = F.writeBatch(db)
       batch.set(homeRef(homeId), { members: [user.uid], people: { [user.uid]: entry(user, name, code) }, invite: code })
       batch.set(inviteRef(code), { homeId })
-      batch.set(userRef(user.uid), { homeId })
+      settleIn(batch, user, homeId, place)
       await batch.commit()
     },
-    async joinHome(user, name, typed) {
+    async joinHome(user, name, typed, place) {
       const code = cleanCode(typed)
       if (code.length !== CODE_LENGTH) throw friendly(`Invite codes have ${CODE_LENGTH} letters and numbers.`)
       const invite = (await F.getDoc(inviteRef(code))).data()
       if (!invite) throw friendly('No home has that invite code. Check it with your roommate.')
       const batch = F.writeBatch(db)
       batch.update(homeRef(invite.homeId), { members: F.arrayUnion(user.uid), [`people.${user.uid}`]: entry(user, name, code) })
-      batch.set(userRef(user.uid), { homeId: invite.homeId })
+      settleIn(batch, user, invite.homeId, place)
       await batch.commit()
     },
     rename: (user, homeId, name) => F.updateDoc(homeRef(homeId), { [`people.${user.uid}.name`]: name.trim() }),
@@ -205,22 +252,53 @@ export function makeCloud({ auth, A, db, F, randomBytes }) {
       swapCode(batch, homeId, home, { members: F.arrayRemove(id) })
       await batch.commit()
     },
-    async leaveHome(user, homeId, home) {
-      const batch = F.writeBatch(db)
-      moveOut(batch, user, homeId, home)
-      batch.set(userRef(user.uid), { homeId: null })
-      await batch.commit()
+    switchPlace: (user, homeId) => F.updateDoc(userRef(user.uid), { ...listed(), homeId }),
+    renamePlace: (user, homeId, name) => F.updateDoc(userRef(user.uid), { ...listed(), [`homes.${homeId}.name`]: name.trim() }),
+    // Who else lives there, or null if you don't any more.
+    async lookAt(user, homeId) {
+      const home = await visit(homeId)
+      return home && { names: home.members.filter((id) => id !== user.uid).map((id) => home.people[id]?.name ?? 'Someone'), last: home.members.length === 1 }
+    },
+    // Moves you out and takes it off your list. If it was the open one, your newest other place opens.
+    async removePlace(user, homeId) {
+      const home = await visit(homeId)
+      // Listening to a home you've just left gets the connection refused, so stop first.
+      const resume = session?.homeId === homeId ? session.pause() : () => {}
+      try {
+        if (home) {
+          const batch = F.writeBatch(db)
+          moveOut(batch, user, homeId, home)
+          await commitMove(batch, homeId)
+        }
+        const open = homeId === mine.homeId ? placeList(mine.homes).find((p) => p.id !== homeId)?.id ?? null : mine.homeId
+        await F.updateDoc(userRef(user.uid), { ...listed(), homeId: open, [`homes.${homeId}`]: F.deleteField() })
+      } catch (e) {
+        resume()
+        throw e
+      }
     },
     // Signs in again first, because Firebase only deletes accounts that signed in recently.
-    async deleteAccount(user, homeId, home, password) {
+    async deleteAccount(user, password) {
       const account = auth.currentUser
       if (user.hasPassword) await A.reauthenticateWithCredential(account, A.EmailAuthProvider.credential(account.email, password))
       else await A.reauthenticateWithPopup(account, new A.GoogleAuthProvider())
-      const batch = F.writeBatch(db)
-      if (home) moveOut(batch, user, homeId, home, { [`people.${user.uid}`]: { name: 'Former roommate', photo: null } })
-      batch.delete(userRef(user.uid))
-      await batch.commit()
-      await A.deleteUser(account)
+      const resume = session?.pause() ?? (() => {})
+      try {
+        for (const id of Object.keys(mine.homes)) {
+          const home = await visit(id)
+          if (!home) continue
+          const batch = F.writeBatch(db)
+          moveOut(batch, user, id, home, { [`people.${user.uid}`]: { name: 'Former roommate', photo: null } })
+          await commitMove(batch, id)
+        }
+        const batch = F.writeBatch(db)
+        batch.delete(userRef(user.uid))
+        await batch.commit()
+        await A.deleteUser(account)
+      } catch (e) {
+        resume()
+        throw e
+      }
     },
   }
 }

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { describe, test } from 'node:test'
 import { completeChore, dueDates, turnOrder, undoEntry, withTurnOrder } from '../src/lib/chores.js'
 import { EMPTY_RENT, markPaid, markUnpaid, owesRent, firstMonth, rentDue, rentRows, sharesAddUp, shiftMonth, splitEvenly, toCents, whoOwesWhom } from '../src/lib/money.js'
-import { cleanCode, randomCode } from '../src/lib/cloud.js'
+import { EMPTY, cleanCode, randomCode } from '../src/lib/cloud.js'
 import { withInitial } from '../src/lib/people.js'
+import { addPlace, dropPlace, openPlace, placeList, placeName } from '../src/lib/places.js'
 import { addReminder, openReminders, remindedToday, reminderText } from '../src/lib/reminders.js'
 import { fits, repair } from '../src/lib/saved.js'
 
@@ -106,4 +107,37 @@ test('damaged saved data falls back instead of breaking the app', () => {
   assert.equal(fits('ashley', 'mina'), true)
   assert.deepEqual(repair({ a: 'nope', b: 'kept' }, { a: [], b: '' }), { a: [], b: 'kept' })
   assert.deepEqual(repair(null, { a: 1 }), { a: 1 })
+})
+
+describe('places in the demo account', () => {
+  const lists = (who) => ({ me: 'a', people: [{ id: 'a', name: 'A' }, { id: who, name: who }], ...EMPTY })
+  const start = { current: 'one', homes: { one: { name: 'One', added: 2 }, two: { name: 'Two', added: 1 } }, parked: { two: lists('t') } }
+
+  test('switching there and back changes nothing', () => {
+    const there = openPlace(start, lists('o'), 'two')
+    assert.equal(there.lists.people[1].id, 't')
+    assert.deepEqual(openPlace(there.places, there.lists, 'one'), { places: { ...start, parked: { two: lists('t') } }, lists: lists('o') })
+    assert.deepEqual(openPlace(start, lists('o'), 'missing').places, start)
+  })
+  test('a new place starts empty, with just you', () => {
+    const { places, lists: fresh } = addPlace(start, lists('o'), '  ', 'three')
+    assert.equal(places.homes.three.name, 'My place')
+    assert.deepEqual(fresh.people.map((p) => p.id), ['a'])
+    assert.deepEqual(fresh.chores.chores, [])
+    assert.equal(placeName('', places.homes), 'My place 2')
+  })
+  test('removing a place, open or not, but never the last one', () => {
+    const open = dropPlace(start, lists('o'), 'one')
+    assert.equal(open.places.current, 'two')
+    assert.deepEqual(open.places.parked, {})
+    assert.equal(open.lists.people[1].id, 't')
+    assert.equal(dropPlace(open.places, open.lists, 'two').places.current, 'two')
+    assert.equal(dropPlace(start, lists('o'), 'two').places.current, 'one')
+  })
+  test('a damaged place opens empty instead of crashing', () => {
+    const { lists: opened } = openPlace({ ...start, parked: { two: { notes: 7, people: null } } }, lists('o'), 'two')
+    assert.deepEqual(opened.notes, [])
+    assert.equal(opened.people[0].id, 'a')
+    assert.deepEqual(placeList({ x: null, y: { name: 3 }, z: { name: 'Z' } }), [{ id: 'z', name: 'Z', added: 0 }])
+  })
 })

@@ -1,4 +1,5 @@
 import { addDays, completeChore, todayISO } from '../lib/chores'
+import { EMPTY } from '../lib/cloud'
 import { monthOf, shiftMonth } from '../lib/money'
 
 // Starting data so the pages aren't empty the first time you open them.
@@ -80,3 +81,20 @@ export const SEED_RENT = {
     { id: 'b2', title: 'Internet', amount: 5500, paidBy: 'mina', split: ['ashley', 'jordan', 'mina'], date: day(-9) },
   ],
 }
+
+// The demo's other place: last term's sublet, put away until you switch to it.
+export const SEED_PLACES = {
+  current: 'king',
+  homes: { king: { name: 'King Street', added: 2 }, sublet: { name: 'Summer sublet', added: 1 } },
+  parked: {
+    sublet: {
+      ...EMPTY,
+      me: 'ashley',
+      people: [{ id: 'ashley', name: 'Ashley' }, { id: 'sam', name: 'Sam' }, { id: 'priya', name: 'Priya' }],
+      notes: [{ id: 's1', text: 'Leaving my desk lamp for whoever wants it!', from: 'sam', createdAt: hoursAgo(70), readBy: ['ashley'] }],
+      chores: { ...EMPTY.chores, chores: [chore('s2', 'Hand in the keys', 'ashley', day(3), 'none'), chore('s3', 'Empty the freezer', 'priya', day(1), 'none')] },
+      groceries: [{ id: 's4', name: 'Moving boxes', by: 'priya', boughtBy: null }],
+    },
+  },
+}
+export const SEED_HOME = { me: ROOMMATES[0].id, people: ROOMMATES, notes: SEED_NOTES, chores: SEED_CHORES, groceries: SEED_GROCERIES, rent: SEED_RENT, reminders: [] }

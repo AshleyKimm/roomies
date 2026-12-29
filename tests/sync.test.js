@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
 import { completeChore, saveChore } from '../src/lib/chores.js'
 import { saveCost } from '../src/lib/money.js'
+import { doc, setDoc } from 'firebase/firestore'
 import { closeAll, emulator, home, person, until } from './helpers.js'
 
 describe('sharing a home', { skip: !emulator && 'run with: npm run test:security' }, () => {
@@ -49,8 +50,63 @@ describe('sharing a home', { skip: !emulator && 'run with: npm run test:security
     const code = ann.state.home.invite
     for (const typed of [`${code.slice(0, 5)} ${code.slice(5)}`.toLowerCase(), code]) await cat.cloud.joinHome(cat.state.user, 'Cat', typed)
     await until(() => ann.state.home.members.length === 3, 'Cat to join')
-    await cat.cloud.leaveHome(cat.state.user, ann.state.homeId, ann.state.home)
+    await until(() => cat.state.status === 'ready', 'Cat’s home')
+    assert.equal(cat.state.places.length, 1)
+    await cat.cloud.removePlace(cat.state.user, ann.state.homeId)
     await until(() => cat.state.status === 'noHome' && ann.state.home.members.length === 2, 'Cat to leave')
     assert.equal(ann.state.home.people[cat.uid].name, 'Cat') // old notes keep their author
+    assert.deepEqual(cat.errors, [])
+  })
+  test('moving between places keeps each one separate', async () => {
+    const dee = await person('Dee')
+    const { cloud, state } = dee
+    await cloud.createHome(state.user, 'Dee', 'Spring sublet')
+    await until(() => dee.state.status === 'ready', 'the first place')
+    const spring = dee.state.homeId
+    dee.change('groceries', [{ id: 'old' }])
+    await cloud.joinHome(state.user, 'Dee', ann.state.home.invite, 'King Street')
+    await until(() => dee.state.status === 'ready' && dee.state.homeId !== spring, 'the second place')
+    assert.deepEqual(dee.state.places.map((p) => p.name), ['King Street', 'Spring sublet']) // newest first
+    assert.equal(dee.state.data.groceries.some((g) => g.id === 'old'), false)
+    assert.deepEqual((await cloud.lookAt(state.user, dee.state.homeId)).names.sort(), ['Ann', 'Bo'])
+
+    await cloud.switchPlace(state.user, spring)
+    await until(() => dee.state.status === 'ready' && dee.state.homeId === spring, 'going back')
+    assert.deepEqual(dee.state.data.groceries, [{ id: 'old' }])
+    await cloud.renamePlace(state.user, spring, ' Old place ')
+    await until(() => dee.state.places.some((p) => p.name === 'Old place'), 'the new name')
+
+    const { invite } = dee.state.home
+    await cloud.removePlace(state.user, spring) // the last one out, so everything in it goes
+    await until(() => dee.state.status === 'ready' && dee.state.homeId !== spring, 'the other place to open')
+    assert.deepEqual(dee.state.places.map((p) => p.name), ['King Street'])
+    await assert.rejects(bo.cloud.joinHome(bo.state.user, 'Bo', invite), { friendly: /No home has/ })
+    await cloud.removePlace(state.user, dee.state.homeId)
+    await until(() => dee.state.status === 'noHome' && ann.state.home.members.length === 2, 'moving out')
+    assert.deepEqual(dee.errors, [])
+  })
+  test('accounts from before there were places keep their home when adding another', async () => {
+    const old = await person('Old')
+    await old.cloud.createHome(old.state.user, 'Old')
+    await until(() => old.state.status === 'ready', 'a home')
+    const first = old.state.homeId
+    await setDoc(doc(old.db, 'users', old.uid), { homeId: first }) // how it used to be saved
+    await until(() => old.state.places[0]?.added === 0, 'the older version')
+    await old.cloud.createHome(old.state.user, 'Old', 'New flat')
+    await until(() => old.state.status === 'ready' && old.state.places.length === 2, 'both')
+    assert.deepEqual(old.state.places.map((p) => p.name), ['New flat', 'My place'])
+  })
+  test('being removed from one place still leaves you your others', async () => {
+    const fay = await person('Fay')
+    await fay.cloud.createHome(fay.state.user, 'Fay', 'Mine')
+    await until(() => fay.state.status === 'ready', 'a home')
+    const own = fay.state.homeId
+    await fay.cloud.joinHome(fay.state.user, 'Fay', ann.state.home.invite, 'Theirs')
+    await until(() => fay.state.status === 'ready' && fay.state.homeId !== own && ann.state.home.members.includes(fay.uid), 'Fay to join')
+    await ann.cloud.removeRoommate(ann.state.homeId, ann.state.home, fay.uid)
+    await until(() => fay.state.status === 'noHome', 'Fay to be moved out')
+    assert.equal(fay.state.places.length, 2)
+    await fay.cloud.removePlace(fay.state.user, ann.state.homeId)
+    await until(() => fay.state.status === 'ready' && fay.state.homeId === own, 'her own place to open')
   })
 })

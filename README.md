@@ -14,7 +14,7 @@ Built with [Claude Code](https://claude.com/claude-code).
 | **Notes** | **Groceries** |
 | ![Sticky notes showing who read them](docs/screenshots/notes.png) | ![Shopping list with bought items greyed out](docs/screenshots/groceries.png) |
 | **Rent** | **Profile** |
-| ![Each roommate's share of the rent and who has paid](docs/screenshots/rent.png) | ![Profile with display name](docs/screenshots/profile.png) |
+| ![Each roommate's share of the rent and who has paid](docs/screenshots/rent.png) | ![Profile with a list of places to switch between](docs/screenshots/profile.png) |
 
 On the phone:
 
@@ -42,10 +42,15 @@ On the phone:
 - Shared costs like the internet bill work out who owes whom, in as few payments as possible.
 - Roomies only keeps track. It never moves money.
 
+**Places**
+- Moving often? Keep a list of every place you live, each with its own roommates, chores, notes, groceries and rent. Switch between them from your profile.
+- Name each one however you like. Only you see the name.
+- Moved out? Remove the old place. Your roommates there keep everything. If you were the last one, it's deleted for good.
+
 **Accounts and profile**
 - Sign in with Google or email on the website, and with email on the phone.
 - Start a home and share its invite code, or join one with a code. Everyone in the home sees changes right away.
-- Your display name, the home's invite code, your roommates, signing out, leaving, and deleting your account.
+- Your display name, your places, the home's invite code, your roommates, signing out, and deleting your account.
 
 ## Run it
 
@@ -96,7 +101,7 @@ npm run test:security   # break-in attempts and syncing, against a local copy of
 npm run lint
 ```
 
-The security tests act as a stranger, a signed-out visitor, a roommate and an ex-roommate, and try to read, change or take over a home. The syncing tests cover two people editing at once, lists that are too big, and joining twice.
+The security tests act as a stranger, a signed-out visitor, a roommate and an ex-roommate, and try to read, change or take over a home. The syncing tests cover two people editing at once, lists that are too big, joining twice, and moving between places.
 
 ## How it evolved
 
@@ -124,7 +129,9 @@ The security tests act as a stranger, a signed-out visitor, a roommate and an ex
 
 ![White card held by a magnet, with a chore list and Remind buttons](docs/screenshots/history/6-shared-home.png)
 
-**7. Simple and sleek (now).** The fridge handle and magnets went. Big titles, soft white groups, switches and sheets that slide up, like the apps already on your phone. The sticky-note menu and the paper notes stayed.
+**7. Simple and sleek.** The fridge handle and magnets went. Big titles, soft white groups, switches and sheets that slide up, like the apps already on your phone. The sticky-note menu and the paper notes stayed.
+
+**8. For people who move a lot (now).** One account can hold several places, so a new sublet every term doesn't mean starting over.
 
 ## Where things live
 
@@ -132,7 +139,7 @@ The security tests act as a stranger, a signed-out visitor, a roommate and an ex
 src/                      the website
   App.jsx                 page switching, the menu bar and which screen to show
   components/             one file for each page and pop-up
-  hooks/useHome           who lives here, who you are, and the shared lists
+  hooks/useHome           who lives here, who you are, your places, and the shared lists
   hooks/                  dragging, reading, sliding, reminding, saving
   lib/                    the rules both apps share: chores, money, reminders, syncing
   data/                   sample data and the Firebase config

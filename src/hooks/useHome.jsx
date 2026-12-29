@@ -1,8 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { firebaseConfig } from '../data/firebase'
-import { ROOMMATES, SEED_CHORES, SEED_GROCERIES, SEED_NOTES, SEED_RENT, addSamples } from '../data/seed'
+import { ROOMMATES, SEED_CHORES, SEED_GROCERIES, SEED_NOTES, SEED_RENT, SEED_HOME, SEED_PLACES, addSamples } from '../data/seed'
 import { errorText, peopleIn } from '../lib/cloud'
+import { newId } from '../lib/id'
 import { withInitial } from '../lib/people'
+import { addPlace, demoInfo, dropPlace, openPlace, placeList, renamed } from '../lib/places'
 import { useLocalStorage } from './useLocalStorage'
 
 const Home = createContext(null)
@@ -19,21 +21,31 @@ function useDeviceHome() {
   const [groceries, setGroceries] = useLocalStorage('roomies.groceries', SEED_GROCERIES)
   const [rent, setRent] = useLocalStorage('roomies.rent', SEED_RENT)
   const [reminders, setReminders] = useLocalStorage('roomies.reminders', [])
+  const [places, setPlaces] = useLocalStorage('roomies.places', SEED_PLACES)
+  const lists = { me, people: saved, notes, chores, groceries, rent, reminders }
+  function open(next) {
+    setPlaces(next.places)
+    setMe(next.lists.me)
+    setPeople(next.lists.people)
+    setNotes(next.lists.notes)
+    setChores(next.lists.chores)
+    setGroceries(next.lists.groceries)
+    setRent(next.lists.rent)
+    setReminders(next.lists.reminders)
+  }
   const people = (saved.length ? saved : ROOMMATES).map(withInitial)
   return {
     me: people.some((p) => p.id === me) ? me : people[0].id,
     setMe, people, byId: Object.fromEntries(people.map((p) => [p.id, p])),
     notes, setNotes, chores, setChores, groceries, setGroceries, rent, setRent, reminders, setReminders,
     rename: async (name) => setPeople((all) => all.map((p) => (p.id === me ? { ...p, name: name.trim() } : p))),
-    resetDemo: async () => {
-      setMe(ROOMMATES[0].id)
-      setPeople(ROOMMATES)
-      setNotes(SEED_NOTES)
-      setChores(SEED_CHORES)
-      setGroceries(SEED_GROCERIES)
-      setRent(SEED_RENT)
-      setReminders([])
-    },
+    resetDemo: async () => open({ places: SEED_PLACES, lists: SEED_HOME }),
+    places: placeList(places.homes), homeId: places.current,
+    lookAt: async (id) => demoInfo(places, lists, id),
+    switchPlace: async (id) => open(openPlace(places, lists, id)),
+    addPlace: async ({ name }) => open(addPlace(places, lists, name, newId())),
+    renamePlace: async (id, name) => setPlaces((all) => renamed(all, id, name)),
+    removePlace: async (id) => open(dropPlace(places, lists, id)),
   }
 }
 
@@ -65,23 +77,34 @@ export function HomeProvider({ children }) {
   const device = useDeviceHome()
   const { cloud, state } = useCloud(onError)
 
+  const { user, places, homeId } = state
+  const placeActions = user && cloud && {
+    places, homeId,
+    lookAt: (id) => cloud.lookAt(user, id),
+    switchPlace: (id) => cloud.switchPlace(user, id),
+    addPlace: ({ name, code }) => {
+      const yourName = state.home?.people[user.uid]?.name ?? user.name ?? 'Roommate'
+      return code.trim() ? cloud.joinHome(user, yourName, code, name) : cloud.createHome(user, yourName, name)
+    },
+    renamePlace: (id, name) => cloud.renamePlace(user, id, name),
+    removePlace: (id) => cloud.removePlace(user, id),
+    deleteAccount: (password) => cloud.deleteAccount(user, password),
+    signOut: cloud.signOut,
+  }
   const shared = { cloud, onError, problem, clearProblem: () => setProblem(null), hasAccounts: Boolean(firebaseConfig) }
   let home
   if (state.status === 'ready') {
-    const { user, homeId, data } = state
+    const { data } = state
     const set = (key) => (next) => cloud.change(key, next, onError)
     home = {
-      ...shared, status: 'ready', user, code: state.home.invite, me: user.uid, ...peopleIn(state.home, withInitial), ...data,
+      ...shared, ...placeActions, status: 'ready', user, code: state.home.invite, me: user.uid, ...peopleIn(state.home, withInitial), ...data,
       setNotes: set('notes'), setChores: set('chores'), setGroceries: set('groceries'), setRent: set('rent'), setReminders: set('reminders'),
       rename: (name) => cloud.rename(user, homeId, name),
       newCode: () => cloud.newCode(homeId, state.home),
       removeRoommate: (id) => cloud.removeRoommate(homeId, state.home, id),
-      leave: () => cloud.leaveHome(user, homeId, state.home),
-      deleteAccount: (password) => cloud.deleteAccount(user, homeId, state.home, password),
-      signOut: cloud.signOut,
     }
   } else if (state.status === 'loading' || state.status === 'noHome') {
-    home = { ...shared, status: state.status, user: state.user, signOut: cloud?.signOut, deleteAccount: (password) => cloud.deleteAccount(state.user, null, null, password) }
+    home = { ...shared, ...placeActions, status: state.status, user }
   } else {
     home = onDevice
       ? { ...shared, ...device, status: 'ready', user: null, signOut: async () => setOnDevice(false) }

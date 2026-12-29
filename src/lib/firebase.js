@@ -3,7 +3,7 @@ import {
   EmailAuthProvider, GoogleAuthProvider, createUserWithEmailAndPassword, deleteUser, getAuth, linkWithCredential, onAuthStateChanged, reauthenticateWithCredential, reauthenticateWithPopup,
   sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut,
 } from 'firebase/auth'
-import { arrayRemove, arrayUnion, doc, getDoc, initializeFirestore, onSnapshot, runTransaction, updateDoc, writeBatch } from 'firebase/firestore'
+import { arrayRemove, arrayUnion, deleteField, doc, getDoc, initializeFirestore, onSnapshot, runTransaction, updateDoc, writeBatch } from 'firebase/firestore'
 import { firebaseConfig } from '../data/firebase'
 import { makeCloud } from './cloud'
 
@@ -18,6 +18,6 @@ export const cloud = makeCloud({
     sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut,
   },
   db,
-  F: { arrayRemove, arrayUnion, doc, getDoc, onSnapshot, runTransaction, updateDoc, writeBatch },
+  F: { arrayRemove, arrayUnion, deleteField, doc, getDoc, onSnapshot, runTransaction, updateDoc, writeBatch },
   randomBytes: (n) => crypto.getRandomValues(new Uint8Array(n)),
 })

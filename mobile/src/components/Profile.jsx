@@ -5,10 +5,11 @@ import { errorText } from '../../../src/lib/cloud'
 import { useStore } from '../lib/store'
 import { C } from '../lib/theme'
 import Confirm from './Confirm'
+import Places from './Places'
 import { Button, Chip, Chips, Field, Link, Popup, Row, T, Who } from './ui'
 
 export default function Profile({ onClose }) {
-  const { user, code, me, setMe, people, byId, rename, newCode, removeRoommate, leave, deleteAccount, signOut, resetDemo } = useStore()
+  const { user, code, me, setMe, people, byId, rename, newCode, removeRoommate, deleteAccount, signOut, resetDemo } = useStore()
   const [name, setName] = useState(byId[me].name)
   const [asking, setAsking] = useState(null) // what we're double-checking: { text, button, needsPassword, run }
   const [message, setMessage] = useState(null)
@@ -41,6 +42,7 @@ export default function Profile({ onClose }) {
         <Field label="Display name" value={name} onChangeText={setName} maxLength={30} style={{ flex: 1 }} />
         <Button title="Save" disabled={!name.trim() || name.trim() === byId[me].name} onPress={() => run(() => rename(name), 'Name saved.')} />
       </Row>
+      <Places onOpened={onClose} />
       {user ? (
         <>
           <View>
@@ -72,7 +74,6 @@ export default function Profile({ onClose }) {
         <Row style={{ gap: 16, flexWrap: 'wrap' }}>
           <Link title={user ? 'Sign out' : 'Leave demo'} onPress={signOut} />
           {!user && <Link title="Reset demo" onPress={() => setAsking({ text: 'Reset the demo? Your changes go, and the sample data comes back.', button: 'Reset', run: async () => { await resetDemo(); onClose() } })} />}
-          {user && <Link title="Leave home" onPress={() => setAsking({ text: people.length > 1 ? 'Leave this home? You’ll need a new invite to come back.' : 'You’re the last one here, so leaving deletes this home and everything in it.', button: 'Leave', run: leave })} />}
           {user && <Link title="Delete account" onPress={() => setAsking({ text: 'Delete your account? This can’t be undone.', button: 'Delete', needsPassword: true, run: deleteAccount })} />}
           <Link title="Privacy" onPress={() => Linking.openURL(PRIVACY_URL)} />
           <View style={{ flexGrow: 1, alignItems: 'flex-end' }}><Button title="Done" onPress={onClose} /></View>

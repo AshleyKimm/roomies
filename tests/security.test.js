@@ -123,11 +123,11 @@ describe('who can see and change what', { skip: !emulator && 'run with: npm run 
   })
   test('deleting an account needs the password, then removes everything about you', async () => {
     const zed = await person('Zed')
-    const zedHome = await home(zed)
+    await home(zed)
     const { invite: code } = zed.state.home
     zed.change('notes', [{ id: 'n' }])
     await until(() => zed.state.data.notes.length === 1, 'a note')
-    const forget = (password) => zed.cloud.deleteAccount(zed.state.user, zedHome, zed.state.home, password)
+    const forget = (password) => zed.cloud.deleteAccount(zed.state.user, password)
     await assert.rejects(forget('wrong-password'))
     assert.equal(zed.state.status, 'ready')
     await forget('password1')
@@ -139,9 +139,26 @@ describe('who can see and change what', { skip: !emulator && 'run with: npm run 
     const yan = await person('Yan')
     await yan.cloud.joinHome(yan.state.user, 'Yan', ann.state.home.invite)
     await until(() => yan.state.status === 'ready' && ann.state.home.members.includes(yan.uid), 'Yan to join')
-    await yan.cloud.deleteAccount(yan.state.user, id, yan.state.home, 'password1')
+    const code = ann.state.home.invite
+    await yan.cloud.createHome(yan.state.user, 'Yan', 'Second place') // every place is cleaned up, not just the open one
+    await until(() => yan.state.places?.length === 2 && yan.state.status === 'ready', 'a second place')
+    const second = yan.state.home.invite
+    await yan.cloud.deleteAccount(yan.state.user, 'password1')
     await until(() => ann.state.home.people[yan.uid].name === 'Former roommate', 'Yan’s name to go')
     assert.equal(ann.state.home.members.includes(yan.uid), false)
+    assert.notEqual(code, second)
+    await assert.rejects(eve.cloud.joinHome(eve.state.user, 'Eve', second), { friendly: /No home has/ })
+  })
+  test('listing a home as one of your places doesn’t let you in', async () => {
+    const spy = await person('Spy')
+    await setDoc(at(spy, 'users', spy.uid), { homeId: null, homes: { [id]: { name: 'Mine now', added: 1 } } })
+    await blocked(getDoc(at(spy, 'homes', id)))
+    assert.equal(await spy.cloud.lookAt(spy.state.user, id), null)
+    await blocked(getDoc(at(eve, 'users', spy.uid))) // where you've lived is private
+    await blocked(setDoc(at(spy, 'users', spy.uid), { homeId: null, homes: 'all' }))
+    await blocked(setDoc(at(spy, 'users', spy.uid), { homeId: null, homes: Object.fromEntries(Array.from({ length: 31 }, (_, i) => [`h${i}`, {}])) }))
+    await spy.cloud.removePlace(spy.state.user, id) // it can still be taken off the list
+    await until(() => spy.state.places.length === 0, 'an empty list')
   })
   test('sign-in is refused with the wrong password, and passwords can’t be guessed from the error', async () => {
     const wrong = await eve.cloud.signIn(ann.email, 'password2').catch((e) => e.code)

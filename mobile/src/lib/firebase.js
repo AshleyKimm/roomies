@@ -5,7 +5,7 @@ import {
   EmailAuthProvider, createUserWithEmailAndPassword, deleteUser, getAuth, getReactNativePersistence, initializeAuth, linkWithCredential,
   onAuthStateChanged, reauthenticateWithCredential, sendPasswordResetEmail, signInWithEmailAndPassword, signOut,
 } from 'firebase/auth'
-import { arrayRemove, arrayUnion, doc, getDoc, initializeFirestore, onSnapshot, runTransaction, updateDoc, writeBatch } from 'firebase/firestore'
+import { arrayRemove, arrayUnion, deleteField, doc, getDoc, initializeFirestore, onSnapshot, runTransaction, updateDoc, writeBatch } from 'firebase/firestore'
 import { Platform } from 'react-native'
 import { firebaseConfig } from '../../../src/data/firebase'
 import { makeCloud } from '../../../src/lib/cloud'
@@ -22,6 +22,6 @@ export const cloud = makeCloud({
     sendPasswordResetEmail, signInWithEmailAndPassword, signOut,
   },
   db,
-  F: { arrayRemove, arrayUnion, doc, getDoc, onSnapshot, runTransaction, updateDoc, writeBatch },
+  F: { arrayRemove, arrayUnion, deleteField, doc, getDoc, onSnapshot, runTransaction, updateDoc, writeBatch },
   randomBytes: (n) => getRandomValues(new Uint8Array(n)),
 })
